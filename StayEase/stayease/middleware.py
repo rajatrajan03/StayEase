@@ -45,6 +45,10 @@ def ensure_database():
             if executor.migration_plan(executor.loader.graph.leaf_nodes()):
                 call_command("migrate", interactive=False, verbosity=0)
             seed()
+            from django.conf import settings
+            from django.contrib.auth.models import User
+            from accounts.demo import DEMO_EMAILS
+            User.objects.filter(username__in=DEMO_EMAILS).update(is_active=settings.DEMO_LOGINS)
         finally:
             if pg:
                 with connection.cursor() as c:

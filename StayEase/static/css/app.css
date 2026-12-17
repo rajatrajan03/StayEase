@@ -510,3 +510,12 @@ dialog.ask .acts{justify-content:flex-end}
 .done-box span{width:40px;height:40px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;flex:none}
 .done-box span svg.i{width:24px;height:24px}
 .done-box b{display:block;font-size:15.5px;line-height:1.3}.done-box small{font-size:13px}
+
+
+/* ---------- login, signup, forgot, reset: identical card */
+@media(min-width:941px){
+  .au-card,.au-card:has(.compact),.au-card:has(.alert),.au-card:has(.compact):has(.alert){box-sizing:border-box;width:100%;max-width:470px;height:590px;min-height:590px;max-height:590px;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center}
+  .au-card>*{flex-shrink:0}
+  .au-card:has(.alert) .alert{margin-bottom:10px;padding:9px 12px;font-size:13px}
+}
+.au-alt{text-align:center;font-size:14px;color:var(--mut);margin-top:18px}

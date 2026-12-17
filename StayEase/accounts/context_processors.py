@@ -20,3 +20,7 @@ def notification_data(request):
         }
 
     return {}
+
+def site_flags(request):
+    from django.conf import settings
+    return {"demo_logins": settings.DEMO_LOGINS}

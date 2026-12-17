@@ -93,6 +93,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'accounts.context_processors.notification_data',
+                'accounts.context_processors.site_flags',
             ],
         },
     },
@@ -199,3 +200,6 @@ if os.getenv("VERCEL") == "1":
     SECURE_HSTS_SECONDS = 31536000
 
 EMAIL_TIMEOUT = 10  # a slow mail server must not hang a request
+
+# One-click demo accounts: on for local development, off on the live site unless DEMO_LOGINS=1 is set.
+DEMO_LOGINS = os.getenv("DEMO_LOGINS", "0" if os.getenv("VERCEL") == "1" else "1") == "1"

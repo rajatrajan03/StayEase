@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.db.models import Count, Min, Sum
 from . import emails, legal
 from django.views.decorators.http import require_POST
@@ -41,6 +41,8 @@ def home(request):
 
 @require_POST
 def demo_login(request, role):
+    if not settings.DEMO_LOGINS:
+        raise Http404
     email = {"owner": "owner@stayease.demo", "tenant": "tenant@stayease.demo"}.get(role)
     user = User.objects.filter(username=email).first() if email else None
     if user is None:
