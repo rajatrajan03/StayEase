@@ -29,6 +29,6 @@ PRIVACY = {
         ("How long we keep it", ["We keep your data while your account is active and for as long as the law requires for rental records."]),
         ("Your choices", ["You can edit your details in Settings.", "You can ask for a copy of your data, a correction, or deletion of your account, and you can withdraw consent for storing your ID."]),
         ("Cookies", ["We use only the cookies needed to keep you signed in and to protect forms. We do not use advertising cookies."]),
-        ("Contact", ["For any privacy request, write to support@stayease.site."]),
+        ("Contact", ["For any privacy request, write to stayease.contactteam@gmail.com."]),
     ],
 }
