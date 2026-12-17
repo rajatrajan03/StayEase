@@ -11,6 +11,7 @@ def closed(request):
 
 
 urlpatterns = [
+    path('admin/login/', RedirectView.as_view(url='/login/?next=/admin/')),
     path('admin/', admin.site.urls),
     path('', include('accounts.urls')),   
     # allauth ships its own login, email and password pages. None of them are part of this product.

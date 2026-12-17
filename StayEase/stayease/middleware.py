@@ -24,6 +24,23 @@ _ready = False
 _lock = threading.Lock()
 
 
+def promote_first_admin():
+    """Make the account named in ADMIN_EMAIL the admin, but only while the site has no admin at all."""
+    email = (os.getenv("ADMIN_EMAIL") or "").strip()
+    if not email:
+        return
+    from django.contrib.auth.models import User
+    if User.objects.filter(is_superuser=True, is_active=True).exists():
+        return
+    user = User.objects.filter(email__iexact=email, is_active=True).order_by("id").first()
+    if user is None:
+        log.warning("ADMIN_EMAIL is set but no account uses that address yet")
+        return
+    user.is_staff = user.is_superuser = True
+    user.save(update_fields=["is_staff", "is_superuser"])
+    log.warning("First admin created: user id %s", user.id)
+
+
 def ensure_database():
     """Apply pending migrations and add the demo data, once per server process."""
     global _ready
@@ -49,6 +66,7 @@ def ensure_database():
             from django.contrib.auth.models import User
             from accounts.demo import DEMO_EMAILS
             User.objects.filter(username__in=DEMO_EMAILS).update(is_active=settings.DEMO_LOGINS)
+            promote_first_admin()
         finally:
             if pg:
                 with connection.cursor() as c:
