@@ -5,6 +5,9 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Sum
 from django.http import Http404
+from django.urls import reverse
+from accounts.demo import DEMO_EMAILS
+from accounts.models import Identity
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now
 from django.views.decorators.http import require_POST
@@ -14,7 +17,7 @@ from accounts.models import Notification
 from properties.models import Room
 
 from .forms import MoveInForm, RequestForm, ServiceRequestForm
-from .models import Booking, BookingDetail, ServiceRequest
+from .models import Booking, BookingDetail, MoveOut, ServiceRequest
 
 
 @owner_required
@@ -49,8 +52,8 @@ def update_booking_status(request, booking_id, status):
         booking.refresh_from_db()
         if booking.status == status:
             return redirect("booking_list")
-        if booking.status == "cancelled":
-            messages.error(request, "This request was already cancelled.")
+        if booking.status in ("cancelled", "completed"):
+            messages.error(request, "This booking is already closed.")
             return redirect("booking_list")
         others = Booking.objects.filter(room=room, status="confirmed").exclude(pk=booking.pk).count()
         if status == "confirmed" and others >= room.capacity:
@@ -74,6 +77,9 @@ def book_room(request, room_id):
     if room.property.owner_id == request.user.id:
         messages.error(request, "You cannot book your own room.")
         return redirect("dashboard")
+    if room.property.owner.username in DEMO_EMAILS and request.user.username not in DEMO_EMAILS:
+        messages.info(request, "This is a sample listing for the demo, so it cannot be booked with a real account.")
+        return redirect("tenant_property_detail", pk=room.property_id)
     mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"]).first()
     if mine:
         messages.warning(request, "You already have a request or booking for this room.")
@@ -124,6 +130,8 @@ def booking_detail(request, booking_id):
         # Contact details open up for the owner only after approval.
         "show_private": (not is_owner) or booking.status == "confirmed",
         "movein_done": bool(detail and detail.movein_done_at),
+        "id_doc": Identity.objects.filter(user_id=booking.tenant_id).first(),
+        "leaving": MoveOut.objects.filter(booking=booking).first(),
     })
 
 
@@ -134,6 +142,9 @@ def move_in(request, booking_id):
     if booking.status != "confirmed" or detail is None:
         messages.info(request, "The move-in form opens after the owner approves your request.")
         return redirect("booking_detail", booking_id=booking.id)
+    if not Identity.objects.filter(user=request.user).exists():
+        messages.info(request, "Add your ID first. It takes a minute, then you can finish the move-in form.")
+        return redirect(f"{reverse('identity')}?next={request.path}")
     form = MoveInForm(request.POST or None, instance=detail)
     if request.method == "POST" and form.is_valid():
         detail = form.save(commit=False)

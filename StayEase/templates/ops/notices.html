@@ -1,0 +1,10 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Notices</span><h1>{% if is_owner %}Tell your tenants something{% else %}Updates from your building{% endif %}</h1></div></div>
+<div class="{% if is_owner %}cols{% endif %}"><div><div class="bk">{% for n in items %}
+<div class="row"><span class="pip">{% icon "megaphone" %}</span><div><b>{{ n.title }}</b><p style="margin-top:4px">{{ n.body|linebreaksbr }}</p><div class="meta"><span>{% icon "building" %} {{ n.property.name }}</span><span>{% icon "clock" %} {{ n.created_at|timesince }} ago</span></div></div>
+<div class="end">{% if is_owner %}<form method="POST" action="{% url 'notice_delete' n.id %}" onsubmit="return confirm('Remove this notice?')">{% csrf_token %}<button class="btn sm bad">Remove</button></form>{% endif %}</div></div>
+{% empty %}<div class="card empty"><div class="ico">{% icon "megaphone" %}</div>No notices yet.</div>{% endfor %}</div></div>
+{% if is_owner %}<div><form class="fs" method="POST">{% csrf_token %}<h3><i>+</i>New notice</h3><p class="mut">Everyone with a confirmed stay in the building gets a notification.</p>
+<label class="field"><span>Building</span>{{ form.property }}<span class="err">{{ form.property.errors }}</span></label><label class="field"><span>Title</span>{{ form.title }}<span class="err">{{ form.title.errors }}</span></label><label class="field"><span>Message</span>{{ form.body }}<span class="err">{{ form.body.errors }}</span></label><button class="btn wide">{% icon "send" %} Send notice</button></form></div>{% endif %}</div>
+{% endblock %}

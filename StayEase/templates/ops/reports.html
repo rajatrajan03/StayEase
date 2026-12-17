@@ -1,0 +1,9 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Money</span><h1>Reports</h1></div></div>
+<div class="card up" style="margin-bottom:20px"><h2>Rent collected, last 6 months<span class="count">₹{{ six_month_total }}</span></h2>
+<div class="chart">{% for b in bars %}<div class="col"><em>{% if b.total %}₹{{ b.total }}{% endif %}</em><div class="track"><i style="height:{{ b.h }}%"></i></div><span>{{ b.label }}</span></div>{% endfor %}</div></div>
+<div class="card up d2"><h2>Building by building</h2>{% if buildings %}<div class="tbl"><table><thead><tr><th>Building</th><th>City</th><th>Seats filled</th><th>Occupancy</th><th>Monthly rent</th></tr></thead><tbody>
+{% for b in buildings %}<tr><td><b>{{ b.name }}</b></td><td>{{ b.city|default_if_none:"" }}</td><td>{{ b.taken }} of {{ b.seats }}</td><td style="min-width:140px"><div class="seats"><i style="width:{{ b.pct }}%"></i></div><small class="mut">{{ b.pct }}%</small></td><td>₹{{ b.roll }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty">Add a building to see numbers here.</div>{% endif %}</div>
+{% endblock %}

@@ -45,3 +45,32 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.message[:30]}"
+
+class Identity(models.Model):
+    ID_TYPES = [("aadhaar", "Aadhaar card"), ("pan", "PAN card"), ("passport", "Passport"), ("voter", "Voter ID"), ("license", "Driving licence")]
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="identity")
+    date_of_birth = models.DateField()
+    address = models.TextField()
+    city = models.CharField(max_length=100)
+    state = models.CharField(max_length=100)
+    pincode = models.CharField(max_length=6)
+    id_type = models.CharField(max_length=10, choices=ID_TYPES)
+    id_number_encrypted = models.TextField()
+    id_last4 = models.CharField(max_length=4)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def masked(self):
+        return "XXXX XXXX " + self.id_last4
+
+    @property
+    def number(self):
+        from .crypto import decrypt
+        return decrypt(self.id_number_encrypted)
+
+
+class PayoutDetails(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="payout")
+    upi_id = models.CharField(max_length=100)
+    account_name = models.CharField(max_length=120)

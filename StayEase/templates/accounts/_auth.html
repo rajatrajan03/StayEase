@@ -1,8 +1,17 @@
 {% extends "base.html" %}
-{% block content %}<div class="auth">
-<div class="side"><img class="bg" src="/media/rooms/Elite_Modern_Bed_Room.-20180810092521157.jpg" alt=""><a class="logo" href="/"><i>S</i><span>StayEase</span></a>
-<div><h2>A room that feels like yours.</h2><p>Browse rooms, track your requests and manage your property, all from one calm dashboard.</p></div><small>StayEase</small></div>
-<div class="main"><div class="box">
+{% block content %}<div class="au">
+<div class="au-side">
+<img class="au-bg" src="/media/rooms/aesthetic-room-decor.jpg" alt="">
+<span class="blob b1"></span><span class="blob b2"></span>
+<a class="logo" href="/">{% logo %}</a>
+<div class="au-copy"><h2>Your next room is <em>already waiting.</em></h2><p>Verified owners, live seat availability, rent receipts and support, all in one place.</p></div>
+<div class="au-stack">
+<div class="glass g1"><span class="pip">{% icon "check" %}</span><div><b>Booking approved</b><small>Green Leaf Residency, Room 101</small></div></div>
+<div class="glass g2"><span class="pip">{% icon "receipt" %}</span><div><b>Rent received</b><small>Receipt ready to download</small></div></div>
+<div class="glass g3"><span class="pip">{% icon "wrench" %}</span><div><b>Issue resolved</b><small>Wifi is back up</small></div></div>
+</div></div>
+<div class="au-main"><a class="logo au-mlogo" href="/">{% logo %}</a><div class="au-card">
 {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block form %}{% endblock %}
-</div></div></div>{% endblock %}
+</div><p class="au-legal">{% icon "lock" %} Secured with encryption. <a href="{% url 'terms' %}">Terms</a> and <a href="{% url 'privacy' %}">Privacy</a></p></div>
+</div>{% endblock %}

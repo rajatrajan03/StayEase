@@ -1,0 +1,12 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+{% with tab="payout" %}<div class="head"><div><span class="eyebrow">Account</span><h1>Settings</h1></div></div>
+<div class="setgrid"><nav class="setnav">
+<a href="{% url 'settings' %}" class="{% if tab == 'account' %}on{% endif %}">{% icon "user" %} Account and security</a>
+<a href="{% url 'identity' %}" class="{% if tab == 'identity' %}on{% endif %}">{% icon "shield" %} Identity (KYC)</a>
+{% if request.user.userprofile.role == "owner" %}<a href="{% url 'payout' %}" class="{% if tab == 'payout' %}on{% endif %}">{% icon "wallet" %} Payout details</a>{% endif %}
+</nav><div class="setbody">
+<form class="fs" method="POST">{% csrf_token %}<h3><i>{% icon "wallet" %}</i>Where tenants pay you</h3><p class="mut">Shown to your approved tenants on their rent page. StayEase does not hold or move any money.</p>
+<label class="field"><span>Name on the account</span>{{ form.account_name }}<span class="err">{{ form.account_name.errors }}</span></label><label class="field"><span>UPI ID</span>{{ form.upi_id }}<span class="err">{{ form.upi_id.errors }}</span></label>
+{% if locked %}<p class="mut">This is a shared demo account, so these details are locked.</p>{% else %}<div class="navrow" style="justify-content:flex-end"><button class="btn">Save</button></div>{% endif %}</form></div></div>{% endwith %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Manage</span><h1>Your tenants</h1></div><span class="badge">{{ rows|length }} staying now</span></div>
+{% if rows %}<div class="bk">{% for b in rows %}
+<div class="row"><span class="pip">{{ b.tenant.first_name|default:"T"|first|upper }}</span>
+<div><b>{{ b.tenant.first_name }} {{ b.tenant.last_name }}</b>
+{% if b.rent_state == "confirmed" %}<span class="badge confirmed">Rent paid</span>{% elif b.rent_state == "submitted" %}<span class="badge pending">Payment to confirm</span>{% else %}<span class="badge full">Rent due</span>{% endif %}
+{% if b.leaving %}<span class="badge pending">Leaving {{ b.leaving.leaving_on|date:"d M" }}</span>{% endif %}
+<div class="meta"><span>{% icon "building" %} {{ b.room.property.name }}, Room {{ b.room.room_number }}</span><span>{% icon "calendar" %} Since {{ b.move_in_date|date:"d M Y" }}</span><span>{% icon "wallet" %} ₹{{ b.rent_amount }}</span><span>{% icon "shield" %} {% if b.id_doc %}{{ b.id_doc.get_id_type_display }} on file{% else %}ID not added yet{% endif %}</span></div></div>
+<div class="end"><a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Open</a>
+{% if b.leaving %}<form method="POST" action="{% url 'move_out_complete' b.id %}" onsubmit="return confirm('Close this stay and free the seat?')">{% csrf_token %}<button class="btn sm ok">Mark moved out</button></form>{% endif %}</div></div>
+{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">{% icon "users" %}</div>Tenants appear here once you approve their booking.</div>{% endif %}
+{% endblock %}

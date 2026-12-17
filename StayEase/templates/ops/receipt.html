@@ -1,0 +1,12 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head noprint"><div><span class="eyebrow">Receipt</span><h1>Rent receipt</h1></div><button class="btn" onclick="print()">{% icon "receipt" %} Print or save as PDF</button></div>
+<div class="card receipt"><div class="rtop"><div class="logo">{% logo %}</div><div style="text-align:right"><b>Receipt no. SE-{{ p.id|stringformat:"06d" }}</b><br><span class="mut">{{ p.decided_at|default:p.created_at|date:"d M Y" }}</span></div></div>
+<h1>₹{{ p.amount }}</h1><p class="mut">Rent for {{ p.month|date:"F Y" }}</p>
+<div style="margin-top:18px"><div class="kv"><span>Received from</span><b>{{ p.booking.tenant.first_name }} {{ p.booking.tenant.last_name }}</b></div>
+<div class="kv"><span>Received by</span><b>{{ p.booking.room.property.owner.first_name }} {{ p.booking.room.property.owner.last_name }}</b></div>
+<div class="kv"><span>Property</span><b>{{ p.booking.room.property.name }}, Room {{ p.booking.room.room_number }}</b></div>
+<div class="kv"><span>Paid by</span><b>{{ p.get_method_display }}</b></div>
+{% if p.reference %}<div class="kv"><span>Reference</span><b>{{ p.reference }}</b></div>{% endif %}</div>
+<p class="mut" style="margin-top:22px;font-size:12.5px">This receipt was generated after the owner confirmed receiving the payment.</p></div>
+{% endblock %}

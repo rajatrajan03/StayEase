@@ -8,6 +8,7 @@ class Booking(models.Model):
         ('pending', 'Pending'),
         ('confirmed', 'Confirmed'),
         ('cancelled', 'Cancelled'),
+        ('completed', 'Completed'),
     ]
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="bookings")
@@ -90,3 +91,29 @@ class ServiceRequest(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class RentPayment(models.Model):
+    METHODS = [("upi", "UPI"), ("bank", "Bank transfer"), ("cash", "Cash")]
+    STATUSES = [("submitted", "Waiting for owner"), ("confirmed", "Paid"), ("rejected", "Not received")]
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="payments")
+    month = models.DateField(help_text="First day of the month this rent is for")
+    amount = models.PositiveIntegerField()
+    method = models.CharField(max_length=6, choices=METHODS)
+    reference = models.CharField(max_length=60, blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default="submitted")
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-month", "-created_at"]
+        constraints = [models.UniqueConstraint(fields=["booking", "month"], condition=~models.Q(status="rejected"), name="one_live_payment_per_month")]
+
+
+class MoveOut(models.Model):
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="move_out")
+    leaving_on = models.DateField()
+    reason = models.TextField(blank=True, max_length=600)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

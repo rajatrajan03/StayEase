@@ -65,3 +65,13 @@ class SavedProperty(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "property"], name="unique_saved_property")]
+
+
+class Notice(models.Model):
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="notices")
+    title = models.CharField(max_length=140)
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]

@@ -1,23 +1,28 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><h1>Profile</h1><a class="btn ghost" href="{% url 'settings' %}">Edit profile</a></div>
-<div class="card up" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:24px">
-{% if profile.profile_image %}<img class="av big" src="{{ profile.profile_image.url }}" alt="">{% else %}<span class="av big">{{ request.user.first_name|default:request.user.username|first|upper }}</span>{% endif %}
-<div><h2>{{ request.user.first_name }} {{ request.user.last_name }}</h2><p class="mut">{{ request.user.email }}<br>{{ profile.phone|default:"No phone added" }}<br>Member since {{ request.user.date_joined|date:"F Y" }}</p><span class="badge">{{ profile.role|capfirst }}</span></div></div>
-<div class="stats stagger">
+<div class="pcover"></div>
+<div class="phead">{% if profile.profile_image %}<img class="av big" src="{{ profile.profile_image.url }}" alt="">{% else %}<span class="av big">{{ request.user.first_name|default:request.user.username|first|upper }}</span>{% endif %}
+<div class="who"><h1>{{ request.user.first_name }} {{ request.user.last_name }}</h1><div class="chips"><span class="chip">{{ profile.role|capfirst }}</span><span class="chip">Member since {{ request.user.date_joined|date:"M Y" }}</span>{% if request.user.identity %}<span class="chip ok">{% icon "shield" %} ID on file</span>{% endif %}</div></div>
+<a class="btn" href="{% url 'settings' %}">{% icon "settings" %} Edit profile</a></div>
+<div class="cols"><div>
+<div class="stats stagger" style="margin:0">
 {% if profile.role == "owner" %}
-<div class="stat"><b>{{ total_properties }}</b><span>Properties</span></div>
-<div class="stat"><b>{{ active_listings }}</b><span>Live listings</span></div>
-<div class="stat"><b>{{ total_bookings }}</b><span>Booking requests</span></div>
-<div class="stat"><b>{{ pending_bookings }}</b><span>Pending</span></div>
-<div class="stat"><b>{{ confirmed_bookings }}</b><span>Confirmed</span></div>
-<div class="stat"><b>{{ occupancy_rate }}%</b><span>Occupancy</span></div>
-<div class="stat"><b>₹{{ total_earnings }}</b><span>Monthly rent</span></div>
-<div class="stat"><b>₹{{ total_security }}</b><span>Security deposits</span></div>
+<div class="stat"><div class="ico">{% icon "building" %}</div><b>{{ total_properties }}</b><span>Properties, {{ active_listings }} live</span></div>
+<div class="stat"><div class="ico">{% icon "trend" %}</div><b>{{ occupancy_rate }}%</b><span>Occupancy</span></div>
+<div class="stat"><div class="ico">{% icon "wallet" %}</div><b>₹{{ total_earnings }}</b><span>Monthly rent roll</span></div>
+<div class="stat"><div class="ico">{% icon "lock" %}</div><b>₹{{ total_security }}</b><span>Deposits held</span></div>
+<div class="stat"><div class="ico">{% icon "check" %}</div><b>{{ confirmed_bookings }}</b><span>Confirmed bookings</span></div>
+<div class="stat"><div class="ico">{% icon "clock" %}</div><b>{{ pending_bookings }}</b><span>Waiting for you</span></div>
 {% else %}
-<div class="stat"><b>{{ tenant_total_bookings }}</b><span>Requests</span></div>
-<div class="stat"><b>{{ tenant_pending }}</b><span>Pending</span></div>
-<div class="stat"><b>{{ tenant_confirmed }}</b><span>Confirmed</span></div>
-<div class="stat"><b>₹{{ tenant_total_paid }}</b><span>Rent + deposit</span></div>
-{% endif %}</div>
+<div class="stat"><div class="ico">{% icon "clipboard" %}</div><b>{{ tenant_total_bookings }}</b><span>Requests sent</span></div>
+<div class="stat"><div class="ico">{% icon "clock" %}</div><b>{{ tenant_pending }}</b><span>Waiting</span></div>
+<div class="stat"><div class="ico">{% icon "check" %}</div><b>{{ tenant_confirmed }}</b><span>Confirmed</span></div>
+<div class="stat"><div class="ico">{% icon "card" %}</div><b>₹{{ tenant_total_paid }}</b><span>Rent + deposit</span></div>
+{% endif %}</div></div><div>
+<div class="card up d2"><h2>Contact</h2><div style="margin-top:8px"><div class="kv"><span>Email</span><b>{{ request.user.email }}</b></div><div class="kv"><span>Phone</span><b>{{ profile.phone|default:"Not added" }}</b></div></div></div>
+<div class="card up d3"><h2>Complete your account</h2><div class="list">
+<a class="item" href="{% url 'settings' %}"><span class="pip">{% if profile.phone %}{% icon "tick" %}{% else %}1{% endif %}</span><div class="t"><b>Phone number</b><small>{% if profile.phone %}Added{% else %}So people can reach you{% endif %}</small></div></a>
+<a class="item" href="{% url 'identity' %}"><span class="pip">{% if request.user.identity %}{% icon "tick" %}{% else %}2{% endif %}</span><div class="t"><b>Identity</b><small>{% if request.user.identity %}{{ request.user.identity.get_id_type_display }} on file{% else %}Add your ID and address{% endif %}</small></div></a>
+{% if profile.role == "owner" %}<a class="item" href="{% url 'payout' %}"><span class="pip">{% if request.user.payout %}{% icon "tick" %}{% else %}3{% endif %}</span><div class="t"><b>Payout details</b><small>{% if request.user.payout %}{{ request.user.payout.upi_id }}{% else %}So tenants know where to pay rent{% endif %}</small></div></a>{% endif %}</div></div>
+</div></div>
 {% endblock %}

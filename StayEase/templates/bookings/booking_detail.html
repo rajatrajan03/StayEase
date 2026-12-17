@@ -5,8 +5,9 @@
 <div class="card up d1"><h2>Where things stand</h2><ul class="tl">
 <li class="done"><b>Request sent</b><small>{{ booking.created_at|date:"d M Y" }}</small></li>
 {% if booking.status == "cancelled" %}<li class="stop"><b>Closed</b><small>This request was declined, cancelled or withdrawn.</small></li>
+{% elif booking.status == "completed" %}<li class="done"><b>Approved by owner</b></li><li class="done"><b>Stay completed</b><small>{% if leaving %}Moved out {{ leaving.leaving_on|date:"d M Y" }}{% endif %}</small></li>
 {% elif booking.status == "pending" %}<li class="now"><b>Owner is reviewing</b><small>{% if is_owner %}Waiting for your decision.{% else %}You will get a notification when they decide.{% endif %}</small></li><li><b>Move-in form</b><small>Opens after approval.</small></li><li><b>Move in</b><small>{{ booking.move_in_date|date:"d M Y" }}</small></li>
-{% else %}<li class="done"><b>Approved by owner</b><small>The seat is locked.</small></li><li class="{% if movein_done %}done{% else %}now{% endif %}"><b>Move-in form</b><small>{% if movein_done %}Completed.{% else %}Address, ID type, food and arrival time.{% endif %}</small></li><li class="{% if movein_done %}now{% endif %}"><b>Move in</b><small>{{ booking.move_in_date|date:"d M Y" }}</small></li>{% endif %}
+{% else %}<li class="done"><b>Approved by owner</b><small>The seat is locked.</small></li><li class="{% if movein_done %}done{% else %}now{% endif %}"><b>Move-in form</b><small>{% if movein_done %}Completed.{% else %}ID, food preference and arrival time.{% endif %}</small></li><li class="{% if movein_done %}now{% endif %}"><b>Move in</b><small>{{ booking.move_in_date|date:"d M Y" }}</small></li>{% endif %}
 </ul>
 <div class="acts">{% if is_owner %}
 {% if booking.status == "pending" %}<form method="POST" action="{% url 'update_booking_status' booking.id 'confirmed' %}">{% csrf_token %}<button class="btn ok">Approve request</button></form>
@@ -14,6 +15,8 @@
 <a class="btn ghost" href="{% url 'booking_list' %}">All bookings</a>
 {% else %}
 {% if booking.status == "confirmed" and detail and not movein_done %}<a class="btn" href="{% url 'move_in' booking.id %}">Fill move-in form</a>{% endif %}
+{% if booking.status == "confirmed" %}<a class="btn ghost" href="{% url 'rent' %}?booking={{ booking.id }}">{% icon "wallet" %} Rent and receipts</a>
+{% if leaving %}<span class="badge pending">Moving out {{ leaving.leaving_on|date:"d M Y" }}</span>{% else %}<a class="btn ghost" href="{% url 'move_out' booking.id %}">{% icon "door" %} Give move-out notice</a>{% endif %}{% endif %}
 {% if booking.status == "pending" %}<form method="POST" action="{% url 'withdraw_request' booking.id %}" onsubmit="return confirm('Withdraw this request?')">{% csrf_token %}<button class="btn bad">Withdraw request</button></form>{% endif %}
 <a class="btn ghost" href="{% url 'dashboard' %}">Back to overview</a>{% endif %}</div></div>
 {% if detail %}<div class="card up d2"><h2>{% if is_owner %}About the tenant{% else %}What you told the owner{% endif %}</h2>
@@ -30,10 +33,11 @@
 {% if detail %}<div class="card up d3"><h2>Contact and move-in details</h2>
 {% if show_private %}<div style="margin-top:8px"><div class="kv"><span>Phone</span><b><a class="l" href="tel:{{ detail.phone }}">{{ detail.phone }}</a></b></div>
 <div class="kv"><span>Emergency contact</span><b>{{ detail.emergency_name }}<br>{{ detail.emergency_phone }}</b></div>
-{% if movein_done %}<div class="kv"><span>Permanent address</span><b>{{ detail.permanent_address }}</b></div>
-<div class="kv"><span>ID they will bring</span><b>{{ detail.get_id_type_display }}</b></div>
-<div class="kv"><span>Food</span><b>{{ detail.get_food_pref_display }}</b></div>
-<div class="kv"><span>Arrival time</span><b>{{ detail.arrival_time|time:"g:i A" }}</b></div>{% endif %}</div>
+{% if movein_done %}<div class="kv"><span>Food</span><b>{{ detail.get_food_pref_display }}</b></div>
+<div class="kv"><span>Arrival time</span><b>{{ detail.arrival_time|time:"g:i A" }}</b></div>{% endif %}
+{% if booking.status == "confirmed" and id_doc %}<div class="kv"><span>{{ id_doc.get_id_type_display }}</span><b>{% if is_owner %}{{ id_doc.number|default:id_doc.masked }}{% else %}{{ id_doc.masked }}{% endif %}</b></div>
+<div class="kv"><span>Date of birth</span><b>{{ id_doc.date_of_birth|date:"d M Y" }}</b></div>
+<div class="kv"><span>Permanent address</span><b>{{ id_doc.address }}, {{ id_doc.city }}, {{ id_doc.state }} {{ id_doc.pincode }}</b></div>{% endif %}</div>
 {% else %}<div class="locked" style="margin-top:14px">{% icon "lock" %} Phone number and emergency contact unlock after you approve this request.</div>{% endif %}</div>{% endif %}
 </div></div>
 {% endblock %}

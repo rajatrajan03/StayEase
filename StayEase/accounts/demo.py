@@ -110,8 +110,49 @@ def more(owner):
         Room.objects.bulk_create(rooms)
 
 
+def operations(owner):
+    """Sample IDs, rent history, payout details and a notice. Safe to run again."""
+    from datetime import date as d
+
+    from accounts.crypto import encrypt
+    from accounts.models import Identity, PayoutDetails
+    from bookings.models import Booking, RentPayment
+    from properties.models import Notice, Property
+
+    PayoutDetails.objects.get_or_create(user=owner, defaults={"upi_id": "stayease.demo@okaxis", "account_name": "Rohit Sharma"})
+    fake = {"tenant@stayease.demo": ("pan", "ABCDE1234F", "Civil Lines", "Hardoi", "Uttar Pradesh", "241001"),
+            "priya@stayease.demo": ("passport", "K1234567", "Sector 17", "Chandigarh", "Chandigarh", "160017")}
+    for email, (kind, number, address, city, state, pin) in fake.items():
+        user = User.objects.filter(username=email).first()
+        if user:
+            Identity.objects.get_or_create(user=user, defaults={"date_of_birth": d(2003, 5, 14), "address": address, "city": city, "state": state,
+                "pincode": pin, "id_type": kind, "id_number_encrypted": encrypt(number), "id_last4": number[-4:]})
+    stays = list(Booking.objects.filter(room__property__owner=owner, status="confirmed").order_by("id")[:2])
+    if stays and not RentPayment.objects.exists():
+        first = d.today().replace(day=1)
+        y, m = first.year, first.month
+        months = []
+        for _ in range(6):
+            months.append(d(y, m, 1))
+            y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+        rows = []
+        for i, b in enumerate(stays):
+            for k, month in enumerate(months):
+                if k == 0 and i == 0:
+                    continue
+                rows.append(RentPayment(booking=b, month=month, amount=b.rent_amount, method="upi",
+                    reference=f"4{month:%Y%m}{i}{k}88", status="submitted" if k == 0 else "confirmed"))
+        RentPayment.objects.bulk_create(rows)
+        b = stays[0]
+        Booking.objects.filter(pk=b.pk).update(move_in_date=months[-1])
+    prop = Property.objects.filter(owner=owner, name="Green Leaf Residency").first()
+    if prop and not Notice.objects.filter(property__owner=owner).exists():
+        Notice.objects.create(property=prop, title="Water tank cleaning on Sunday", body="Water supply will be off from 7 to 10 in the morning this Sunday. Please store what you need the night before.")
+
+
 def enrich(owner):
     """Fill in room details and applications for the sample data. Safe to run again."""
+    operations(owner)
     from bookings.models import Booking, BookingDetail, ServiceRequest
     from properties.models import Room
 

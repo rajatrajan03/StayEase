@@ -1,0 +1,16 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">My stay</span><h1>Rent and receipts</h1></div></div>
+{% if not booking %}<div class="card empty"><div class="ico">{% icon "wallet" %}</div>Rent shows up here once a booking of yours is approved.<br><a class="btn" href="{% url 'tenant_property_list' %}">Browse stays</a></div>{% else %}
+<div class="hero-card"><div><span class="eyebrow">{{ booking.room.property.name }}, Room {{ booking.room.room_number }}</span><h1>₹{{ booking.rent_amount }} <small style="font-size:16px">a month</small></h1>
+<p>{% if open_months %}{{ open_months|length }} month{{ open_months|length|pluralize }} not recorded yet.{% else %}Every month so far is recorded.{% endif %}</p></div>
+<div class="payto">{% if payout %}<span>Pay to</span><b>{{ payout.account_name }}</b><code>{{ payout.upi_id }}</code>{% else %}<span>The owner has not added payment details yet.</span>{% endif %}</div></div>
+<div class="cols"><div><div class="card up d1"><h2>Payment history</h2>
+{% if payments %}<div class="list">{% for p in payments %}
+<div class="item"><span class="pip">{% icon "receipt" %}</span><div class="t"><b>{{ p.month|date:"F Y" }}</b><small>₹{{ p.amount }} by {{ p.get_method_display }}{% if p.reference %}, ref {{ p.reference }}{% endif %}</small></div>
+<span class="badge {% if p.status == 'confirmed' %}confirmed{% elif p.status == 'rejected' %}cancelled{% else %}pending{% endif %}">{{ p.get_status_display }}</span>
+{% if p.status == "confirmed" %}<a class="btn sm ghost" href="{% url 'receipt' p.id %}">Receipt</a>{% endif %}</div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">{% icon "receipt" %}</div>No payments recorded yet.</div>{% endif %}</div></div>
+<div>{% if open_months %}<form class="fs" method="POST">{% csrf_token %}<input type="hidden" name="booking" value="{{ booking.id }}"><h3><i>+</i>Record a payment</h3><p class="mut">Pay the owner first, then record it here. They confirm it on their side.</p>
+<label class="field"><span>Rent for</span>{{ form.month }}<span class="err">{{ form.month.errors }}</span></label><label class="field"><span>How did you pay?</span>{{ form.method }}<span class="err">{{ form.method.errors }}</span></label><label class="field"><span>UTR or reference number</span>{{ form.reference }}<span class="err">{{ form.reference.errors }}</span></label><button class="btn wide">Submit payment</button></form>{% endif %}</div></div>{% endif %}
+{% endblock %}

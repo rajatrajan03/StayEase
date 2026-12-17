@@ -1,0 +1,19 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Money</span><h1>Rent collection</h1></div><a class="btn ghost" href="{% url 'payout' %}">{% icon "wallet" %} Payout details</a></div>
+<div class="stats stagger">
+<div class="stat"><div class="ico">{% icon "wallet" %}</div><b>₹{{ expected }}</b><span>Expected every month</span></div>
+<div class="stat"><div class="ico">{% icon "check" %}</div><b>₹{{ collected }}</b><span>Confirmed for {% now "F" %}</span></div>
+<div class="stat"><div class="ico">{% icon "clock" %}</div><b>{{ waiting|length }}</b><span>Waiting for you to confirm</span></div></div>
+<div class="cols"><div><div class="card up d1"><h2>To confirm<span class="count">{{ waiting|length }}</span></h2>
+{% if waiting %}<div class="list">{% for p in waiting %}
+<div class="item"><span class="pip">{{ p.booking.tenant.first_name|default:"T"|first|upper }}</span><div class="t"><b>{{ p.booking.tenant.first_name }}, ₹{{ p.amount }}</b><small>{{ p.month|date:"F Y" }}. {{ p.booking.room.property.name }}, Room {{ p.booking.room.room_number }}. {{ p.get_method_display }}{% if p.reference %} ref {{ p.reference }}{% endif %}</small></div>
+<form method="POST" action="{% url 'rent_decide' p.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok">Received</button></form>
+<form method="POST" action="{% url 'rent_decide' p.id 'rejected' %}" onsubmit="return confirm('Mark this payment as not received?')">{% csrf_token %}<button class="btn sm bad">Not received</button></form></div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">{% icon "check" %}</div>Nothing to confirm right now.</div>{% endif %}</div></div>
+<div><div class="card up d2"><h2>History</h2>
+{% if history %}<div class="list">{% for p in history %}
+<div class="item"><div class="t"><b>{{ p.booking.tenant.first_name }}, {{ p.month|date:"M Y" }}</b><small>₹{{ p.amount }}, {{ p.booking.room.property.name }}</small></div>
+{% if p.status == "confirmed" %}<a class="btn sm ghost" href="{% url 'receipt' p.id %}">Receipt</a>{% else %}<span class="badge cancelled">Not received</span>{% endif %}</div>
+{% endfor %}</div>{% else %}<div class="empty">No history yet.</div>{% endif %}</div></div></div>
+{% endblock %}

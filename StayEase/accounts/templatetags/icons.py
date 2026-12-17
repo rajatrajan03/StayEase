@@ -30,6 +30,16 @@ PATHS = {
     "calendar": '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
     "heart": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.500 5.500 0 0 0 2 8.500c0 2.300 1.500 4 3 5.500l7 7z"/>',
     "wrench": '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+    "receipt": '<path d="M5 2v20l2.3-1.5L9.7 22l2.3-1.5 2.3 1.5 2.4-1.5L19 22V2l-2.3 1.5L14.3 2 12 3.5 9.7 2 7.3 3.5z"/><path d="M9 8h6M9 12h6"/>',
+    "megaphone": '<path d="m3 11 15-6v14L3 13z"/><path d="M7 14v5a2 2 0 0 0 4 0v-3.5M21 9v6"/>',
+    "users": '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4.5a4 4 0 0 1 0 7M18 15c2.5.5 4 2.5 4 6"/>',
+    "chart": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    "menu": '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    "door": '<path d="M13 4h5v17H6V4h3"/><path d="M13 2 6 4v17l7 1zM10 12h.01"/>',
+    "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    "phone": '<path d="M22 17v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3l2 5-2.5 2a14 14 0 0 0 6.500 6.500L15 13z"/>',
     "layers": '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
 }
 
@@ -38,3 +48,11 @@ PATHS = {
 def icon(name, size=None):
     style = f' style="width:{int(size)}px;height:{int(size)}px"' if size else ""
     return mark_safe(f'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{style}>{PATHS[name]}</svg>')
+
+
+MARK = '''<path d="M9 42V21.5C9 13 15.7 6 24 6s15 7 15 15.5V42z" fill="currentColor" opacity=".16"/><path d="M9 42V21.5C9 13 15.7 6 24 6s15 7 15 15.5V42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M15.5 27 24 19.5l8.5 7.5V42h-17z" fill="currentColor"/><rect x="20.7" y="29" width="6.6" height="6.6" rx="1.6" class="lw"/><path d="M5 42h38" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>'''
+
+
+@register.simple_tag
+def logo():
+    return mark_safe('<i class="mark"><svg viewBox="0 0 48 48" aria-hidden="true">' + MARK + '</svg></i><span class="wm">Stay<b>Ease</b></span>')

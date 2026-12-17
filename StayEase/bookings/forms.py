@@ -50,9 +50,8 @@ class RequestForm(forms.ModelForm):
 class MoveInForm(forms.ModelForm):
     class Meta:
         model = BookingDetail
-        fields = ["permanent_address", "id_type", "food_pref", "arrival_time"]
+        fields = ["food_pref", "arrival_time"]
         widgets = {
-            "permanent_address": forms.Textarea(attrs={"rows": 3, "placeholder": "House, street, city, state, pincode"}),
             "arrival_time": forms.TimeInput(attrs={"type": "time"}),
         }
 

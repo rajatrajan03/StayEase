@@ -1,0 +1,17 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+{% with tab="identity" %}<div class="head"><div><span class="eyebrow">Account</span><h1>Settings</h1></div></div>
+<div class="setgrid"><nav class="setnav">
+<a href="{% url 'settings' %}" class="{% if tab == 'account' %}on{% endif %}">{% icon "user" %} Account and security</a>
+<a href="{% url 'identity' %}" class="{% if tab == 'identity' %}on{% endif %}">{% icon "shield" %} Identity (KYC)</a>
+{% if request.user.userprofile.role == "owner" %}<a href="{% url 'payout' %}" class="{% if tab == 'payout' %}on{% endif %}">{% icon "wallet" %} Payout details</a>{% endif %}
+</nav><div class="setbody">
+{% if current %}<div class="fs idcard"><span class="pip">{% icon "shield" %}</span><div><b>{{ current.get_id_type_display }}</b><div class="mut">{{ current.masked }}, updated {{ current.updated_at|date:"d M Y" }}</div></div><span class="badge confirmed">On file</span></div>{% endif %}
+{% if locked %}<div class="fs"><p class="mut" style="margin:0">This is a shared demo account. On a real account, this is where the ID and address are added or changed.</p></div>{% else %}
+<form class="fs" method="POST">{% csrf_token %}<h3><i>{% icon "shield" %}</i>{% if current %}Update your ID{% else %}Verify who you are{% endif %}</h3><p class="mut">Owners need this before someone moves in. An owner can see it only after a booking between you is approved.</p>
+{{ form.non_field_errors }}
+<div class="two"><label class="field"><span>ID type</span>{{ form.id_type }}<span class="err">{{ form.id_type.errors }}</span></label><label class="field"><span>ID number</span>{{ form.id_number }}<span class="err">{{ form.id_number.errors }}</span></label></div><label class="field"><span>Date of birth</span>{{ form.date_of_birth }}<span class="err">{{ form.date_of_birth.errors }}</span></label><label class="field"><span>Permanent address</span>{{ form.address }}<span class="err">{{ form.address.errors }}</span></label><div class="two"><label class="field"><span>City</span>{{ form.city }}<span class="err">{{ form.city.errors }}</span></label><label class="field"><span>State</span>{{ form.state }}<span class="err">{{ form.state.errors }}</span></label></div><label class="field"><span>Pincode</span>{{ form.pincode }}<span class="err">{{ form.pincode.errors }}</span></label>
+<label class="check">{{ form.consent }}<span>These details are mine, and I agree to StayEase storing them and sharing them with the owner of a room I am approved for.</span></label><span class="err">{{ form.consent.errors }}</span>
+<div class="note">{% icon "lock" %} Your ID number is encrypted before it is saved. It is never shown on your public profile or in listings.</div>
+<div class="navrow" style="justify-content:flex-end;margin-top:16px"><button class="btn">Save ID</button></div></form>{% endif %}</div></div>{% endwith %}
+{% endblock %}
