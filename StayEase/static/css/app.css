@@ -386,7 +386,7 @@ svg.i{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:
 .au-card:has(.compact){padding:20px 24px;max-width:470px}
 .au-main:has(.compact){padding:14px 20px;gap:10px}
 .au:has(.compact){height:100vh;height:100dvh;min-height:560px}
-.au:has(.compact) .au-main{overflow-y:auto;justify-content:safe center}
+.au:has(.compact) .au-main{overflow-x:hidden;overflow-y:auto;justify-content:safe center}
 .au:has(.compact) .au-stack{display:none}
 @media(max-width:940px){.au:has(.compact){height:auto}.au:has(.compact) .au-mlogo{display:none}.au-card:has(.compact){padding:18px 15px}.compact .pickrole span{gap:7px;padding:10px 8px}.compact .pickrole b{font-size:12.5px}}
 
@@ -448,3 +448,58 @@ svg.i{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:
 @keyframes ring{15%{transform:rotate(16deg)}35%{transform:rotate(-13deg)}55%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}}
 
 .au:has(.compact) .au-main{overflow-x:hidden}
+
+
+/* ---------- scrollbars */
+*{scrollbar-width:thin;scrollbar-color:rgba(165,87,58,.35) transparent}
+@supports selector(::-webkit-scrollbar){
+  *{scrollbar-width:auto;scrollbar-color:auto}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(165,87,58,.28);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(165,87,58,.5);border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}
+}
+.sb{scrollbar-width:none}.sb::-webkit-scrollbar,.tabs::-webkit-scrollbar,.setnav::-webkit-scrollbar{display:none}
+::selection{background:#ecd3c6;color:var(--ink)}
+
+/* ---------- dropdowns */
+.sel{position:relative;display:block;min-width:0}
+.sel select{position:absolute!important;left:0;bottom:0;width:100%!important;height:1px!important;opacity:0;pointer-events:none;padding:0!important;border:0!important}
+.selbtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fffefb;color:var(--ink);font:500 15px var(--sans);text-align:left;cursor:pointer;transition:border-color .25s,box-shadow .25s}
+.selbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selbtn svg{width:18px;height:18px;flex:none;color:var(--mut);transition:transform .3s}
+.selbtn:hover{border-color:rgba(189,106,74,.55)}
+.selbtn.on,.selbtn:focus-visible{outline:none;border-color:var(--pri);box-shadow:0 0 0 4px var(--soft)}
+.selbtn.on svg{transform:rotate(180deg);color:var(--pri)}
+.search .sel{min-width:170px}.search .selbtn{border-color:transparent;background:var(--bg)}
+.selmenu{position:fixed;z-index:200;max-height:290px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px;display:grid;gap:2px;box-shadow:0 24px 48px -22px rgba(60,42,28,.55);animation:selin .22s cubic-bezier(.2,.9,.3,1) both}
+@keyframes selin{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.selmenu button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:12px;font:500 14.5px var(--sans);color:var(--ink);cursor:pointer;transition:background .18s,color .18s,padding .18s}
+.selmenu button:hover,.selmenu button:focus-visible{outline:none;background:var(--bg);padding-left:16px}
+.selmenu button.cur{background:var(--soft);color:var(--pri2);font-weight:600}
+
+/* ---------- checkboxes, date and file inputs */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:19px;height:19px;flex:none;margin:0;border:1.5px solid #cfc7b7;border-radius:7px;background:#fffefb;display:inline-grid;place-content:center;cursor:pointer;transition:.2s}
+input[type=checkbox]:checked{background:var(--pri);border-color:var(--pri)}
+input[type=checkbox]:checked:after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=checkbox]:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.check input{margin-top:2px}
+input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 13px;margin-right:12px;background:var(--soft);color:var(--pri2);font:600 13px var(--sans);cursor:pointer}
+input[type=date],input[type=time]{accent-color:var(--pri)}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}input[type=number]{-moz-appearance:textfield}
+
+/* ---------- confirm popup */
+dialog.ask{border:1px solid var(--line);border-radius:26px;padding:26px;max-width:min(400px,calc(100vw - 28px));background:var(--card);color:var(--ink);box-shadow:0 30px 70px -30px rgba(40,26,16,.7);margin:auto;animation:pop .35s cubic-bezier(.2,.9,.3,1) both}
+dialog.ask::backdrop{background:rgba(38,30,24,.45);backdrop-filter:blur(4px)}
+dialog.ask p{color:var(--mut);margin:8px 0 22px}
+dialog.ask .acts{justify-content:flex-end}
+
+/* ---------- login and signup: one size */
+@media(min-width:941px){
+  .au-card:has(.compact){width:100%;max-width:470px;height:590px;display:flex;flex-direction:column;justify-content:center}
+  .au-card:has(.compact):has(.alert){height:auto;min-height:590px}
+}
+.compact .sub{margin:4px 0 16px!important}
+.compact .or{margin:14px 0 10px}
+.compact .role{padding:11px;gap:3px;border-radius:16px}.compact .role .pip{width:32px;height:32px;border-radius:10px}

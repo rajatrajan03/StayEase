@@ -1,12 +1,22 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.http import Http404
+from django.urls import path, include, re_path
+from django.views.generic import RedirectView
 from django.conf import settings
 from django.conf.urls.static import static
 import os
 
+def closed(request):
+    raise Http404
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('accounts.urls')),   
+    # allauth ships its own login, email and password pages. None of them are part of this product.
+    path('accounts/login/', RedirectView.as_view(pattern_name='login', query_string=True)),
+    path('accounts/signup/', RedirectView.as_view(pattern_name='signup')),
+    re_path(r'^accounts/.*$', closed),
     path('accounts/', include('allauth.urls')),
     path('properties/', include('properties.urls')),
     path("bookings/", include("bookings.urls")),

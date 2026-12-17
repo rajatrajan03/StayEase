@@ -84,6 +84,9 @@ def book_room(request, room_id):
     if room.property.owner.username in DEMO_EMAILS and request.user.username not in DEMO_EMAILS:
         messages.info(request, "This is a sample listing for the demo, so it cannot be booked with a real account.")
         return redirect("tenant_property_detail", pk=room.property_id)
+    if request.user.username in DEMO_EMAILS and room.property.owner.username not in DEMO_EMAILS:
+        messages.info(request, "The demo account can only book sample listings. Create a free account to book this room.")
+        return redirect("tenant_property_detail", pk=room.property_id)
     mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"]).first()
     if mine:
         messages.warning(request, "You already have a request or booking for this room.")

@@ -18,7 +18,7 @@ from datetime import date, timedelta
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.urls import reverse
-from .models import UserProfile, PasswordResetToken, Notification
+from .models import FailedLogin, UserProfile, PasswordResetToken, Notification
 from bookings.models import Booking
 from properties.models import Property, Room
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -110,6 +110,9 @@ def login_view(request):
         if not email or not password:
             messages.error(request, "Please enter both email and password")
             return render(request, "accounts/login.html")
+        if FailedLogin.is_locked(email):
+            messages.error(request, "Too many wrong attempts. Please wait 15 minutes and try again.")
+            return render(request, "accounts/login.html", status=429)
 
         user = authenticate(request, username=email, password=password)
 
@@ -121,11 +124,13 @@ def login_view(request):
 
         if user is not None:
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            FailedLogin.objects.filter(email=email).delete()
             nxt = request.GET.get("next")
             if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
                 return redirect(nxt)
             return redirect("dashboard")
         else:
+            FailedLogin.objects.create(email=email[:254])
             messages.error(request, "Invalid email or password")
             return render(request, "accounts/login.html")
 

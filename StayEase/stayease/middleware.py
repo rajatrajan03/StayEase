@@ -66,6 +66,32 @@ class BootstrapMiddleware:
         return self.get_response(request)
 
 
+class DemoGuardMiddleware:
+    """Anyone on the internet can open the demo accounts, so they must not be able to publish content."""
+
+    LOCKED = {
+        "add_property", "edit_property", "archive_property", "restore_property", "property_payment",
+        "add_room", "bulk_rooms", "edit_room", "delete_room", "notices", "notice_delete",
+        "settings", "identity", "payout",
+    }
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        if request.method in ("GET", "HEAD", "OPTIONS") or not request.user.is_authenticated:
+            return None
+        from accounts.demo import DEMO_EMAILS
+        match = request.resolver_match
+        if request.user.username in DEMO_EMAILS and match and match.url_name in self.LOCKED:
+            messages.info(request, "This is a public demo account, so this action is switched off. Create a free account to try it.")
+            return redirect("dashboard")
+        return None
+
+
 class DatabaseDownMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

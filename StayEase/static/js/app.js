@@ -97,3 +97,106 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
   load();
   setInterval(load, 15000);
 })();
+
+// dropdowns in our own style; the real <select> stays in the page for forms and validation
+(function () {
+  var open = null;
+  function close() { if (!open) return; open.menu.remove(); open.btn.classList.remove('on'); open = null; }
+  function show(sel, btn) {
+    close();
+    var menu = document.createElement('div');
+    menu.className = 'selmenu';
+    menu.setAttribute('role', 'listbox');
+    [].forEach.call(sel.options, function (o, i) {
+      var it = document.createElement('button');
+      it.type = 'button';
+      it.setAttribute('role', 'option');
+      it.className = i === sel.selectedIndex ? 'cur' : '';
+      it.textContent = o.value === '' && /^-+$/.test(o.text) ? 'Select' : o.text;
+      it.disabled = o.disabled;
+      it.addEventListener('click', function () {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        close(); btn.focus();
+      });
+      menu.appendChild(it);
+    });
+    document.body.appendChild(menu);
+    var r = btn.getBoundingClientRect(), h = menu.offsetHeight;
+    var below = innerHeight - r.bottom > h + 12 || r.top < h + 12;
+    menu.style.width = Math.max(r.width, 180) + 'px';
+    menu.style.left = Math.min(r.left, innerWidth - menu.offsetWidth - 8) + 'px';
+    menu.style.top = (below ? r.bottom + 6 : r.top - h - 6) + 'px';
+    btn.classList.add('on');
+    open = { menu: menu, btn: btn };
+    var cur = menu.querySelector('.cur') || menu.firstChild;
+    if (cur) cur.focus({ preventScroll: true });
+  }
+  document.querySelectorAll('select:not([multiple])').forEach(function (sel) {
+    var wrap = document.createElement('span');
+    wrap.className = 'sel';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'selbtn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    var txt = document.createElement('span');
+    btn.appendChild(txt);
+    btn.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(btn);
+    wrap.appendChild(sel);
+    sel.tabIndex = -1;
+    function sync() {
+      var o = sel.options[sel.selectedIndex], t = o ? o.text : '';
+      txt.textContent = /^-+$/.test(t) || !t ? 'Select' : t;
+    }
+    sel.addEventListener('change', sync);
+    sync();
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (open && open.btn === btn) close(); else show(sel, btn);
+    });
+  });
+  document.addEventListener('pointerdown', function (e) {
+    if (open && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!open) return;
+    if (e.key === 'Escape') { var b = open.btn; close(); b.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      var items = [].slice.call(open.menu.children), i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+  window.addEventListener('resize', close);
+  window.addEventListener('scroll', function (e) { if (open && !open.menu.contains(e.target)) close(); }, true);
+})();
+
+// confirmation popups in our own style instead of the browser's
+(function () {
+  document.querySelectorAll('form[onsubmit*="confirm("]').forEach(function (f) {
+    var m = f.getAttribute('onsubmit').match(/confirm\('([^']+)'\)/);
+    if (!m) return;
+    f.removeAttribute('onsubmit');
+    f.addEventListener('submit', function (e) {
+      if (f._ok) return;
+      e.preventDefault();
+      var d = document.createElement('dialog');
+      d.className = 'ask';
+      var h = document.createElement('h3'); h.textContent = 'Are you sure?';
+      var p = document.createElement('p'); p.textContent = m[1];
+      var row = document.createElement('div'); row.className = 'acts';
+      var no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost'; no.textContent = 'Keep it';
+      var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn'; yes.textContent = 'Yes, continue';
+      no.onclick = function () { d.close(); };
+      yes.onclick = function () { f._ok = true; d.close(); f.requestSubmit(); };
+      d.addEventListener('close', function () { d.remove(); });
+      row.appendChild(no); row.appendChild(yes);
+      d.appendChild(h); d.appendChild(p); d.appendChild(row);
+      document.body.appendChild(d);
+      d.showModal();
+    });
+  });
+})();

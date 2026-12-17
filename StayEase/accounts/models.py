@@ -74,3 +74,18 @@ class PayoutDetails(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="payout")
     upi_id = models.CharField(max_length=100)
     account_name = models.CharField(max_length=120)
+
+
+class FailedLogin(models.Model):
+    MAX_TRIES = 6
+    WINDOW_MINUTES = 15
+
+    email = models.CharField(max_length=254, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    @classmethod
+    def is_locked(cls, email):
+        from datetime import timedelta
+        from django.utils import timezone
+        since = timezone.now() - timedelta(minutes=cls.WINDOW_MINUTES)
+        return cls.objects.filter(email=email, created_at__gte=since).count() >= cls.MAX_TRIES
