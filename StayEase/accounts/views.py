@@ -2,7 +2,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Count, Min, Sum
+from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
+from .demo import DEMO_EMAILS
 from django.db import transaction, DatabaseError
 from django.utils.timezone import now
 from django.core.mail import send_mail
@@ -20,7 +23,29 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 
 # HOME
 def home(request):
-    return render(request, "home.html")
+    featured, stats = [], {}
+    try:
+        listed = Property.objects.filter(is_active=True, is_paid_listing=True)
+        featured = list(listed.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).order_by("id")[:6])
+        stats = {
+            "properties": listed.count(),
+            "rooms": Room.objects.filter(property__in=listed).count(),
+            "cities": listed.exclude(city__isnull=True).values("city").distinct().count(),
+        }
+    except DatabaseError:
+        pass
+    return render(request, "home.html", {"featured": featured, "stats": stats})
+
+
+@require_POST
+def demo_login(request, role):
+    email = {"owner": "owner@stayease.demo", "tenant": "tenant@stayease.demo"}.get(role)
+    user = User.objects.filter(username=email).first() if email else None
+    if user is None:
+        messages.error(request, "The demo account is not ready yet.")
+        return redirect("login")
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    return redirect("dashboard")
 
 
 # SIGNUP
@@ -94,6 +119,9 @@ def login_view(request):
 
         if user is not None:
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            nxt = request.GET.get("next")
+            if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+                return redirect(nxt)
             return redirect("dashboard")
         else:
             messages.error(request, "Invalid email or password")
@@ -162,7 +190,7 @@ def forgot_password(request):
     if request.method == "POST":
         email = (request.POST.get("email") or "").strip()
         user = User.objects.filter(email__iexact=email).first() if email else None
-        if user:
+        if user and user.username not in DEMO_EMAILS:
             PasswordResetToken.objects.filter(user=user).delete()
             token_obj = PasswordResetToken.objects.create(user=user)
             reset_link = request.build_absolute_uri(reverse("reset_password", args=[token_obj.token]))
@@ -495,6 +523,9 @@ def edit_profile(request):
     profile, created = UserProfile.objects.get_or_create(user=request.user)
 
     if request.method == "POST":
+        if request.user.username in DEMO_EMAILS:
+            messages.info(request, "This is a shared demo account, so its details are locked.")
+            return redirect("settings")
 
         # =============================
         # 🔹 Password Change Logic

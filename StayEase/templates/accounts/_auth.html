@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}<div class="auth">
+<div class="side"><img class="bg" src="/media/rooms/Elite_Modern_Bed_Room.-20180810092521157.jpg" alt=""><a class="logo" href="/"><i>S</i><span>StayEase</span></a>
+<div><h2>A room that feels like yours.</h2><p>Browse rooms, track your requests and manage your property, all from one calm dashboard.</p></div><small>StayEase</small></div>
+<div class="main"><div class="box">
+{% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
+{% block form %}{% endblock %}
+</div></div></div>{% endblock %}

@@ -1,312 +1,37 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% block content %}
-
-<!-- HERO -->
-<section class="hero">
-    <div class="hero-content">
-        <h1>
-            Find Your Perfect Stay,<br>
-            <span>Anywhere</span>
-        </h1>
-
-        <p>
-            Comfortable, Verified & Affordable Spaces for students,
-            professionals, and travelers.
-        </p>
-
-        <div class="search-box">
-            <input type="text" placeholder="Where are you">
-            <div class="divider"></div>
-            <input type="date">
-            <div class="divider"></div>
-            <select>
-                <option>Property Type</option>
-                <option>PG</option>
-                <option>Hostel</option>
-                <option>Apartment</option>
-            </select>
-            <button class="search-btn">Search</button>
-        </div>
-    </div>
-</section>
-
-
-<!-- CATEGORIES -->
-<section class="categories">
-    <div class="categories-container">
-
-        <div class="category-card pg">
-            <div class="icon">🏠</div>
-            <h3>PG</h3>
-            <p>250+ Listings</p>
-        </div>
-
-        <div class="category-card hostel">
-            <div class="icon">🏢</div>
-            <h3>Hostel</h3>
-            <p>180+ Listings</p>
-        </div>
-
-        <div class="category-card apartment">
-            <div class="icon">🏬</div>
-            <h3>Apartment</h3>
-            <p>120+ Listings</p>
-        </div>
-
-        <div class="category-card shared">
-            <div class="icon">👥</div>
-            <h3>Shared Room</h3>
-            <p>300+ Listings</p>
-        </div>
-
-        <div class="category-card corporate">
-            <div class="icon">💼</div>
-            <h3>Corporate Stay</h3>
-            <p>85+ Listings</p>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- FEATURED -->
-<section class="featured">
-    <div class="featured-top">
-        <div>
-            <h2>Featured Properties</h2>
-            <p class="featured-sub">Handpicked stays for maximum comfort and style.</p>
-        </div>
-        <a href="#">View All →</a>
-    </div>
-
-    <div class="property-grid">
-
-        <!-- CARD 1 -->
-        <div class="property-card">
-            <div class="property-img">
-                <span class="category-tag">Hostel</span>
-                <span class="verified-tag">✔ Verified</span>
-                <img src="https://images.unsplash.com/photo-1505691938895-1758d7feb511" alt="">
-            </div>
-
-            <div class="property-content">
-                <div class="title-rating">
-                    <h3>Modern Student Hostel</h3>
-                    <span class="rating">⭐ 4.8</span>
-                </div>
-                <p class="location">Near Central University, Downtown</p>
-
-                <div class="bottom-row">
-                    <div class="price">
-                        <span class="amount">$450</span>
-                        <span class="month">/month</span>
-                    </div>
-                    <button class="view-btn">View Details</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- CARD 2 -->
-        <div class="property-card">
-            <div class="property-img">
-                <span class="category-tag">Apartment</span>
-                <span class="verified-tag">✔ Verified</span>
-                <img src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2" alt="">
-            </div>
-
-            <div class="property-content">
-                <div class="title-rating">
-                    <h3>Luxury Serviced Apartment</h3>
-                    <span class="rating">⭐ 4.9</span>
-                </div>
-                <p class="location">Tech Hub, North Plaza</p>
-
-                <div class="bottom-row">
-                    <div class="price">
-                        <span class="amount">$1200</span>
-                        <span class="month">/month</span>
-                    </div>
-                    <button class="view-btn">View Details</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- CARD 3 -->
-        <div class="property-card">
-            <div class="property-img">
-                <span class="category-tag">PG</span>
-                <span class="verified-tag">✔ Verified</span>
-                <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688" alt="">
-            </div>
-
-            <div class="property-content">
-                <div class="title-rating">
-                    <h3>Premium PG Stay</h3>
-                    <span class="rating">⭐ 4.6</span>
-                </div>
-                <p class="location">Business District, South Wing</p>
-
-                <div class="bottom-row">
-                    <div class="price">
-                        <span class="amount">$600</span>
-                        <span class="month">/month</span>
-                    </div>
-                    <button class="view-btn">View Details</button>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</section>
-
-<!-- ================= WHY CHOOSE ================= -->
-
-<section class="why">
-    <div class="why-header">
-        <h2>Why Choose StayEase?</h2>
-        <p>We redefine the way you look for a second home with trust and transparency.</p>
-    </div>
-
-    <div class="why-grid">
-
-        <div class="why-card">
-            <div class="why-icon">🛡️</div>
-            <h3>Verified Listings</h3>
-            <p>Every property is physically verified by our team for safety and comfort.</p>
-        </div>
-
-        <div class="why-card">
-            <div class="why-icon">💳</div>
-            <h3>Secure Payments</h3>
-            <p>End-to-end encrypted payments with multiple safe payment options.</p>
-        </div>
-
-        <div class="why-card">
-            <div class="why-icon">🎧</div>
-            <h3>24/7 Support</h3>
-            <p>Our dedicated support team is always available to assist with your stay.</p>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- ================= TESTIMONIALS ================= -->
-
-<section class="testimonials">
-    <h2>Loved by 10,000+ Happy Residents</h2>
-
-    <div class="testimonial-grid">
-
-        <div class="testimonial-card">
-            <p>
-                "Finding a PG near my new office was so stressful until I found StayEase.
-                The booking was seamless and the property was exactly as shown."
-            </p>
-            <div class="testimonial-user">
-                <img src="https://randomuser.me/api/portraits/women/44.jpg">
-                <div>
-                    <h4>Sarah Jenkins</h4>
-                    <span>Software Engineer</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="testimonial-card">
-            <p>
-                "As an international student, trust was my biggest concern.
-                StayEase’s verified listings gave me the peace of mind I needed."
-            </p>
-            <div class="testimonial-user">
-                <img src="https://randomuser.me/api/portraits/men/46.jpg">
-                <div>
-                    <h4>Michael Chen</h4>
-                    <span>Graduate Student</span>
-                </div>
-            </div>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- ================= CTA SECTION ================= -->
-
-<section class="cta">
-    <div class="cta-content">
-        <h2>Ready to find your next home?</h2>
-        <p>
-            Join thousands of students and professionals who found their
-            perfect stay through StayEase.
-        </p>
-
-        <div class="cta-buttons">
-            <a href="#" class="btn-light">Explore Listings</a>
-            <a href="#" class="btn-dark">List Your Property</a>
-        </div>
-    </div>
-</section>
-
-<!-- ================= FOOTER ================= -->
-
-<footer class="footer">
-    <div class="footer-container">
-
-        <!-- LEFT -->
-        <div class="footer-col">
-            <div class="footer-logo">
-                <div class="logo-icon">S</div>
-                <h3>StayEase</h3>
-            </div>
-            <p>
-                The most trusted platform to find and book your perfect stay.
-                Verified properties, easy bookings, and 24/7 support.
-            </p>
-
-            <div class="social-icons">
-                <div>📷</div>
-                <div>🐦</div>
-                <div>📘</div>
-            </div>
-        </div>
-
-        <!-- QUICK LINKS -->
-        <div class="footer-col">
-            <h4>Quick Links</h4>
-            <a href="#">Search Stays</a>
-            <a href="#">Browse Categories</a>
-            <a href="#">List Your Property</a>
-            <a href="#">My Account</a>
-        </div>
-
-        <!-- SUPPORT -->
-        <div class="footer-col">
-            <h4>Support</h4>
-            <a href="#">Help Center</a>
-            <a href="#">Safety Information</a>
-            <a href="#">Cancellation Options</a>
-        </div>
-
-        <!-- CONTACT -->
-        <div class="footer-col">
-            <h4>Contact Us</h4>
-            <p>📞 +91 8924032193</p>
-            <p>✉ support@stayease.com</p>
-            <p>📍 69, Whiteganj Hardoi</p>
-        </div>
-
-    </div>
-
-    <div class="footer-bottom">
-        <p>© 2026 StayEase. All rights reserved.</p>
-        <div class="footer-links">
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-            <a href="#">Cookies</a>
-        </div>
-    </div>
-</footer>
-
-
-
+<header class="top"><div><a class="logo" href="/"><i>S</i><span>StayEase</span></a>
+<nav><a class="lk" href="#stays">Stays</a><a class="lk" href="#how">How it works</a>
+{% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Dashboard</a>{% else %}<a class="btn ghost" href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Get started</a>{% endif %}</nav></div></header>
+<section class="hero"><div>
+<span class="badge up">PGs, hostels and rooms</span>
+<h1 class="up d1" style="margin-top:16px">Find a room that <em>feels like home</em></h1>
+<p class="up d2">See real photos, rent and how many seats are left. Send a request, the owner approves it, and you move in.</p>
+<form class="search up d3" action="{% url 'tenant_property_list' %}">
+<input name="q" placeholder="City, area or property name">
+<select name="max"><option value="">Any budget</option><option value="6000">Under ₹6,000</option><option value="8000">Under ₹8,000</option><option value="10000">Under ₹10,000</option></select>
+<button class="btn">Search</button></form>
+{% if stats %}<div class="nums up d3"><div><b data-n="{{ stats.properties }}">{{ stats.properties }}</b><span>properties</span></div><div><b data-n="{{ stats.rooms }}">{{ stats.rooms }}</b><span>rooms</span></div><div><b data-n="{{ stats.cities }}">{{ stats.cities }}</b><span>cities</span></div></div>{% endif %}
+</div>
+<div class="art up d2"><img src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
+<div class="float f1">🛏️ <b>2 seats left</b><br><span class="mut">Room 102</span></div>
+<div class="float f2">✅ <b>Booking approved</b><br><span class="mut">Move in this week</span></div></div></section>
+<section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
+{% if featured %}<div class="grid">{% for p in featured %}
+<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">🏠{% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></div>
+<div class="body"><div><h3>{{ p.name }}</h3><div class="mut">📍 {{ p.landmark|default_if_none:"" }}{% if p.landmark and p.city %}, {% endif %}{{ p.city|default_if_none:"" }}</div></div>
+{% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</div></a>
+{% endfor %}</div>{% else %}<div class="card empty">New stays are being added. Check back soon.</div>{% endif %}</section>
+<section class="sec" id="how"><h2>How it works</h2><p class="sub">Three steps, no phone calls</p><div class="g3">
+<div class="card rv"><div class="ico">🔎</div><h3>Browse</h3><p class="mut">Search by city or budget and see which rooms still have a seat.</p></div>
+<div class="card rv"><div class="ico">📩</div><h3>Request</h3><p class="mut">Pick your move-in date and send a request. You can withdraw it any time before approval.</p></div>
+<div class="card rv"><div class="ico">🗝️</div><h3>Move in</h3><p class="mut">The owner approves, your seat is locked and you get a notification.</p></div>
+</div></section>
+<div style="padding:0 20px"><div class="cta rv"><h2>Have a room to rent out?</h2><p>List your property, add rooms and approve tenants from one dashboard.</p><a class="btn" href="{% url 'signup' %}">List your property</a></div></div>
+<footer class="foot"><span>StayEase, a project by Rajat Rajan</span><span><a href="{% url 'terms' %}">Terms</a> &nbsp; <a href="{% url 'privacy' %}">Privacy</a></span></footer>
+<script>
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
+document.querySelectorAll('.rv').forEach(function(x){io.observe(x)});
+document.querySelectorAll('[data-n]').forEach(function(b){var n=+b.dataset.n,t0=null;function f(t){t0=t0||t;var k=Math.min((t-t0)/900,1);b.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)}requestAnimationFrame(f)});
+</script>
 {% endblock %}

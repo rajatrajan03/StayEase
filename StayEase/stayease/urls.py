@@ -15,6 +15,9 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-# Vercel runs with DEBUG=False; add media serving route for uploaded images.
+# Vercel runs with DEBUG=False, where static() returns nothing, so serve the sample photos explicitly.
 if os.getenv("VERCEL") == "1":
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    from django.urls import re_path
+    from django.views.static import serve
+
+    urlpatterns.append(re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}))

@@ -1,6 +1,11 @@
+import errno
 import logging
+import os
+import threading
 
-from django.db import InterfaceError, OperationalError
+from django.contrib import messages
+from django.db import InterfaceError, OperationalError, connection
+from django.shortcuts import redirect
 from django.http import HttpResponse
 
 log = logging.getLogger(__name__)
@@ -15,6 +20,52 @@ PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=
 </div>"""
 
 
+_ready = False
+_lock = threading.Lock()
+
+
+def ensure_database():
+    """Apply pending migrations and add the demo data, once per server process."""
+    global _ready
+    if _ready:
+        return
+    with _lock:
+        if _ready:
+            return
+        from django.core.management import call_command
+        from django.db.migrations.executor import MigrationExecutor
+        from accounts.demo import seed
+
+        pg = connection.vendor == "postgresql"
+        if pg:
+            with connection.cursor() as c:
+                c.execute("SELECT pg_advisory_lock(73519)")
+        try:
+            executor = MigrationExecutor(connection)
+            if executor.migration_plan(executor.loader.graph.leaf_nodes()):
+                call_command("migrate", interactive=False, verbosity=0)
+            seed()
+        finally:
+            if pg:
+                with connection.cursor() as c:
+                    c.execute("SELECT pg_advisory_unlock(73519)")
+        _ready = True
+
+
+class BootstrapMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if os.getenv("VERCEL") == "1":
+            try:
+                ensure_database()
+            except (OperationalError, InterfaceError):
+                log.error("Database unavailable during bootstrap")
+                return HttpResponse(PAGE, status=503)
+        return self.get_response(request)
+
+
 class DatabaseDownMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -26,4 +77,7 @@ class DatabaseDownMiddleware:
         if isinstance(exception, (OperationalError, InterfaceError)):
             log.error("Database unavailable: %s", type(exception).__name__)
             return HttpResponse(PAGE, status=503)
+        if isinstance(exception, OSError) and exception.errno == errno.EROFS:
+            messages.error(request, "Photo uploads are switched off on this demo server. Save without a photo.")
+            return redirect(request.path)
         return None

@@ -1,7 +1,8 @@
+from datetime import date
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.db.models import Min
+from django.db.models import Count, Min, Q
 from .models import Property, Room
 from .forms import PropertyForm, RoomForm
 from payments.models import PropertyPayment
@@ -186,28 +187,18 @@ def property_payment(request, pk):
 # Tenant_Property_List
 @login_required
 def tenant_property_list(request):
-    properties = Property.objects.filter(
-        is_active=True,
-        is_paid_listing=True
-    )
-
-    property_data = []
-
-    for prop in properties:
-        rooms = prop.rooms.all()
-
-        min_rent = None
-        if rooms.exists():
-            min_rent = rooms.order_by("rent").first().rent
-
-        property_data.append({
-            "property": prop,
-            "min_rent": min_rent,
-            "room_count": rooms.count(),
-        })
-
+    qs = Property.objects.filter(is_active=True, is_paid_listing=True)
+    q = request.GET.get("q", "").strip()
+    max_rent = request.GET.get("max", "").strip()
+    sort = request.GET.get("sort", "")
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(state__icontains=q) | Q(landmark__icontains=q))
+    qs = qs.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).select_related("owner")
+    if max_rent.isdigit():
+        qs = qs.filter(min_rent__lte=int(max_rent))
+    qs = qs.order_by({"low": "min_rent", "high": "-min_rent"}.get(sort, "id"))
     return render(request, "properties/tenant_property_list.html", {
-        "property_data": property_data
+        "properties": qs, "q": q, "max_rent": max_rent, "sort": sort,
     })
 
 
@@ -254,7 +245,10 @@ def room_detail(request, pk):
 
     return render(request, "properties/room_detail.html", {
         "room": room,
-        "available_seats": available_seats
+        "available_seats": available_seats,
+        "taken": confirmed_count,
+        "today": date.today().isoformat(),
+        "mine": Booking.objects.filter(room=room, tenant=request.user, status__in=["pending", "confirmed"]).first(),
     })
 
 # Edit_Room

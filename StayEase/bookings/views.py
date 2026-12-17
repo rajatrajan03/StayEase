@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -73,6 +73,15 @@ def book_room(request, room_id):
     if room.property.owner_id == request.user.id:
         messages.error(request, "You cannot book your own room.")
         return redirect("dashboard")
+    raw = request.POST.get("move_in_date", "")
+    try:
+        move_in = date.fromisoformat(raw) if raw else date.today()
+    except ValueError:
+        messages.error(request, "Please pick a valid move-in date.")
+        return redirect("room_detail", pk=room.pk)
+    if not date.today() <= move_in <= date.today() + timedelta(days=365):
+        messages.error(request, "Move-in date must be between today and one year from now.")
+        return redirect("room_detail", pk=room.pk)
     with transaction.atomic():
         room = Room.objects.select_for_update().get(pk=room.pk)
         mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"])
@@ -83,8 +92,24 @@ def book_room(request, room_id):
         if not room.is_available or taken >= room.capacity:
             messages.error(request, "This room is full right now.")
             return back
-        Booking.objects.create(tenant=request.user, room=room, move_in_date=date.today(), status="pending")
+        Booking.objects.create(tenant=request.user, room=room, move_in_date=move_in, status="pending")
         Notification.objects.create(user=room.property.owner,
             message=f"New booking request for Room {room.room_number} by {request.user.first_name}")
     messages.success(request, "Booking request sent. Waiting for owner approval.")
     return back
+
+
+@login_required
+@require_POST
+def withdraw_request(request, booking_id):
+    with transaction.atomic():
+        booking = get_object_or_404(Booking.objects.select_for_update(), id=booking_id, tenant=request.user)
+        if booking.status != "pending":
+            messages.error(request, "Only a pending request can be withdrawn.")
+            return redirect("dashboard")
+        booking.status = "cancelled"
+        booking.save()
+        Notification.objects.create(user=booking.room.property.owner,
+            message=f"{request.user.first_name} withdrew the request for Room {booking.room.room_number}.")
+    messages.success(request, "Request withdrawn.")
+    return redirect("dashboard")

@@ -1,0 +1,62 @@
+"""Public demo accounts and sample listings. Nothing here is secret."""
+from datetime import date, timedelta
+
+from django.contrib.auth.models import User
+from django.db import transaction
+
+DEMO_PASSWORD = "StayEaseDemo@2026"
+DEMO_USERS = [
+    ("owner@stayease.demo", "Rohit", "Sharma", "owner"),
+    ("tenant@stayease.demo", "Aman", "Verma", "tenant"),
+    ("priya@stayease.demo", "Priya", "Singh", "tenant"),
+]
+DEMO_EMAILS = {u[0] for u in DEMO_USERS}
+
+R = "rooms/"
+SAMPLES = [
+    ("Green Leaf Residency", "Lucknow", "Uttar Pradesh", "Gomti Nagar", "Bright rooms five minutes from the IT park, with home food and fast wifi.",
+     [("101", 6500, 3, "aesthetic-room-decor.jpg"), ("102", 8500, 2, "Elite_Modern_Bed_Room.-20180810092521157.jpg"), ("201", 11000, 1, "Italiano_Classic_Bed_Room-20180731103528777.jpg")]),
+    ("Campus Corner PG", "Phagwara", "Punjab", "Near LPU Gate 2", "A student PG with study tables, laundry and a quiet reading area.",
+     [("A1", 5500, 3, "images.jpeg"), ("A2", 7000, 2, "Elite_Classic_Bed_Room-20180705133711330.jpg")]),
+    ("Riverside Homes", "Jalandhar", "Punjab", "Model Town", "Calm independent rooms for working professionals, with parking.",
+     [("1", 9500, 2, "Romania_Modern_Bed_Room-20180819092202913.jpg"), ("2", 12500, 1, "Malson_Modern_Bed_Room-20180819090641741.jpg")]),
+    ("The Courtyard Stay", "Hardoi", "Uttar Pradesh", "Civil Lines", "Family run house with a courtyard, morning tea and clean shared kitchens.",
+     [("G1", 4500, 4, "images_1.jpeg"), ("G2", 6000, 2, "Rosalie_Modern_Bedroom.-20180810110047891.jpg")]),
+    ("Metro Nest", "Noida", "Uttar Pradesh", "Sector 62", "Walk to the metro. Furnished rooms with work desks and power backup.",
+     [("301", 10500, 2, "View_01-20200822103638797.jpg"), ("302", 14000, 1, "Elite_Modern_Bed_Room.-20180810092521157.jpg")]),
+    ("Sunset Heights", "Chandigarh", "Chandigarh", "Sector 34", "Top floor rooms with balconies and a lot of evening light.",
+     [("T1", 8000, 3, "Italiano_Classic_Bed_Room-20180731103528777.jpg"), ("T2", 9800, 2, "aesthetic-room-decor.jpg")]),
+]
+
+
+@transaction.atomic
+def seed():
+    from accounts.models import Notification, UserProfile
+    from bookings.models import Booking
+    from properties.models import Property, Room
+
+    users = {}
+    for email, first, last, role in DEMO_USERS:
+        user, created = User.objects.get_or_create(username=email, defaults={"email": email, "first_name": first, "last_name": last})
+        if created:
+            user.set_password(DEMO_PASSWORD)
+            user.save()
+        UserProfile.objects.get_or_create(user=user, defaults={"role": role})
+        users[email] = user
+    owner = users["owner@stayease.demo"]
+    if Property.objects.filter(owner=owner).exists():
+        return
+    rooms = []
+    for name, city, state, landmark, text, items in SAMPLES:
+        prop = Property.objects.create(owner=owner, name=name, city=city, state=state, landmark=landmark,
+            address=landmark, description=text, main_image=R + items[0][3], is_active=True, is_paid_listing=True)
+        for number, rent, capacity, image in items:
+            rooms.append(Room.objects.create(property=prop, room_number=number, rent=rent, capacity=capacity, image=R + image))
+    today = date.today()
+    plan = [(0, "tenant@stayease.demo", "confirmed"), (0, "priya@stayease.demo", "confirmed"), (1, "priya@stayease.demo", "pending"),
+            (3, "tenant@stayease.demo", "pending"), (5, "priya@stayease.demo", "cancelled")]
+    for i, email, status in plan:
+        Booking.objects.create(room=rooms[i], tenant=users[email], move_in_date=today + timedelta(days=7 + i), status=status)
+    Notification.objects.create(user=owner, message="Priya sent a booking request for Room 102.")
+    Notification.objects.create(user=owner, message="Aman sent a booking request for Room A1.")
+    Notification.objects.create(user=users["tenant@stayease.demo"], message="Your booking for Room 101 has been approved.")

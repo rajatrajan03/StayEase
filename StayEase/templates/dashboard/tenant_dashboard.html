@@ -1,87 +1,14 @@
 {% extends "dashboard/base_dashboard.html" %}
-
 {% block dashboard_content %}
-
-<!-- ================= HEADER SECTION ================= -->
-<div class="page-header">
-    <div>
-        <h1>Dashboard Overview</h1>
-        <p>Welcome back, {{ request.user.first_name }} 👋</p>
-    </div>
-</div>
-
-<!-- ================= STATS SUMMARY SECTION ================= -->
-<section class="dashboard-section">
-    <h2 class="section-title">Your Activity</h2>
-
-    <div class="stats-grid">
-
-        <div class="stat-card">
-            <span>Total Bookings</span>
-            <h3>{{ total_bookings|default:"0" }}</h3>
-        </div>
-
-        <div class="stat-card">
-            <span>Confirmed Bookings</span>
-            <h3>{{ confirmed_bookings|default:"0" }}</h3>
-        </div>
-
-        <div class="stat-card">
-            <span>Total Spent</span>
-            <h3>₹ {{ total_earnings|default:"0" }}</h3>
-        </div>
-
-        <div class="stat-card">
-            <span>Active Stays</span>
-            <h3>{{ confirmed_bookings|default:"0" }}</h3>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- ================= BOOKINGS TABLE ================= -->
-<section class="dashboard-section">
-    <h2 class="section-title">Your Bookings</h2>
-
-    <div class="dashboard-table">
-        <table>
-            <thead>
-                <tr>
-                    <th>Property</th>
-                    <th>Move In</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            
-            <tbody>
-                {% for booking in bookings %}
-                <tr>
-                    <td>
-                        {{ booking.room.property.name }}
-                        (Room {{ booking.room.room_number }})
-                    </td>
-
-                    <td>{{ booking.move_in_date|date:"d M Y" }}</td>
-
-                    <td>₹ {{ booking.rent_amount }}</td>
-
-                    <td>
-                        <span class="status-badge {{ booking.status }}">
-                            {{ booking.status|title }}
-                        </span>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="4" style="text-align:center;">
-                        No bookings yet.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
+<div class="head"><div><h1>Hi {{ request.user.first_name }} 👋</h1><p class="mut">Your requests and bookings in one place.</p></div>
+<a class="btn" href="{% url 'tenant_property_list' %}">Browse rooms</a></div>
+<div class="stats stagger">
+<div class="stat"><div class="ico">📋</div><b>{{ total_bookings }}</b><span>Total requests</span></div>
+<div class="stat"><div class="ico">✅</div><b>{{ confirmed_bookings }}</b><span>Confirmed bookings</span></div>
+<div class="stat"><div class="ico">💳</div><b>₹{{ total_earnings }}</b><span>Rent + deposit on confirmed rooms</span></div></div>
+<div class="card up d2"><h2>My bookings</h2>
+{% if bookings %}<div class="tbl"><table><thead><tr><th>Room</th><th>Move in</th><th>Rent</th><th>Status</th><th></th></tr></thead><tbody>
+{% for booking in bookings %}<tr><td>{{ booking.room.property.name }}, Room {{ booking.room.room_number }}</td><td>{{ booking.move_in_date|date:"d M Y" }}</td><td>₹{{ booking.rent_amount }}</td><td><span class="badge {{ booking.status }}">{{ booking.status|title }}</span></td>
+<td>{% if booking.status == "pending" %}<form method="POST" action="{% url 'withdraw_request' booking.id %}" onsubmit="return confirm('Withdraw this request?')">{% csrf_token %}<button class="btn sm bad">Withdraw</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty"><div class="ico">🛏️</div>You have not requested a room yet.<br><a class="btn" href="{% url 'tenant_property_list' %}">Find a room</a></div>{% endif %}</div>
 {% endblock %}
