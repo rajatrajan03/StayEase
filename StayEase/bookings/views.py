@@ -77,6 +77,10 @@ def book_room(request, room_id):
     if room.property.owner_id == request.user.id:
         messages.error(request, "You cannot book your own room.")
         return redirect("dashboard")
+    profile = getattr(request.user, "userprofile", None)
+    if profile and profile.role == "owner":
+        messages.info(request, "You are signed in as an owner. Rooms are booked from a tenant account.")
+        return redirect("dashboard")
     if room.property.owner.username in DEMO_EMAILS and request.user.username not in DEMO_EMAILS:
         messages.info(request, "This is a sample listing for the demo, so it cannot be booked with a real account.")
         return redirect("tenant_property_detail", pk=room.property_id)

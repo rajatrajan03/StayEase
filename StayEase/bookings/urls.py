@@ -11,6 +11,7 @@ urlpatterns = [
     path("maintenance/<int:request_id>/<str:status>/", views.maintenance_status, name="maintenance_status"),
     path("rent/", ops.rent, name="rent"),
     path("rent/<int:payment_id>/receipt/", ops.receipt, name="receipt"),
+    path("rent/<int:payment_id>/receipt.pdf", ops.receipt_pdf, name="receipt_pdf"),
     path("rent/<int:payment_id>/<str:status>/", ops.rent_decide, name="rent_decide"),
     path("<int:booking_id>/move-out/", ops.move_out, name="move_out"),
     path("<int:booking_id>/move-out/complete/", ops.move_out_complete, name="move_out_complete"),

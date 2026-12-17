@@ -50,7 +50,7 @@ def icon(name, size=None):
     return mark_safe(f'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"{style}>{PATHS[name]}</svg>')
 
 
-MARK = '''<path d="M9 42V21.5C9 13 15.7 6 24 6s15 7 15 15.5V42z" fill="currentColor" opacity=".16"/><path d="M9 42V21.5C9 13 15.7 6 24 6s15 7 15 15.5V42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M15.5 27 24 19.5l8.5 7.5V42h-17z" fill="currentColor"/><rect x="20.7" y="29" width="6.6" height="6.6" rx="1.6" class="lw"/><path d="M5 42h38" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>'''
+MARK = '''<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 42V21C8 12.2 15.2 5 24 5s16 7.2 16 16v21"/><path d="M15.5 42V26.5L24 19l8.500 7.500V42"/><path d="M21 42v-8a3 3 0 0 1 6 0v8"/><path d="M4 42h40"/></g>'''
 
 
 @register.simple_tag

@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.db.models import Count, Min, Sum
+from . import legal
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from .demo import DEMO_EMAILS
@@ -250,215 +252,43 @@ def reset_password(request, token):
     return render(request, "accounts/reset_password.html")
 
 def terms(request):
-    return render(request, "accounts/terms.html")
+    return render(request, "accounts/legal.html", {"doc": legal.TERMS, "updated": legal.UPDATED})
+
 
 def privacy(request):
-    return render(request, "accounts/privacy.html")
+    return render(request, "accounts/legal.html", {"doc": legal.PRIVACY, "updated": legal.UPDATED})
 
-from django.http import HttpResponse
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import inch
+
+def _legal_pdf(doc):
+    from io import BytesIO
+    from reportlab.lib.colors import HexColor
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+    ink, accent, muted = HexColor("#2d2b27"), HexColor("#a5573a"), HexColor("#7a756a")
+    h1 = ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=22, leading=27, textColor=ink, spaceAfter=6)
+    h2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=accent, spaceBefore=16, spaceAfter=6)
+    body = ParagraphStyle("b", fontName="Helvetica", fontSize=10.2, leading=15.5, textColor=ink, spaceAfter=5)
+    small = ParagraphStyle("s", parent=body, textColor=muted, fontSize=9)
+    story = [Paragraph("StayEase " + doc["title"], h1), Paragraph("Last updated " + legal.UPDATED, small), Spacer(1, 10), Paragraph(doc["intro"], body)]
+    for i, (title, lines) in enumerate(doc["sections"], 1):
+        story.append(Paragraph(f"{i}. {title}", h2))
+        story += [Paragraph(line, body) for line in lines]
+    buf = BytesIO()
+    SimpleDocTemplate(buf, pagesize=A4, leftMargin=56, rightMargin=56, topMargin=56, bottomMargin=50, title="StayEase " + doc["title"]).build(story)
+    response = HttpResponse(buf.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="StayEase-{doc["title"].replace(" ", "-")}.pdf"'
+    return response
 
 
 def download_terms_pdf(request):
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="StayEase_Terms_of_Service_Enterprise.pdf"'
-
-    doc = SimpleDocTemplate(
-        response,
-        pagesize=A4,
-        rightMargin=40,
-        leftMargin=40,
-        topMargin=60,
-        bottomMargin=40
-    )
-
-    elements = []
-    styles = getSampleStyleSheet()
-
-    elements.append(Paragraph("StayEase Terms of Service", styles["Heading1"]))
-    elements.append(Spacer(1, 12))
-    elements.append(Paragraph("Effective Date: 20 February 2026", styles["Normal"]))
-    elements.append(Spacer(1, 24))
-
-    sections = [
-        ("1. Introduction",
-         """StayEase is a technology-driven digital marketplace that enables property owners to list rental properties and allows tenants to discover and book accommodations.
-         These Terms of Service ("Terms") govern your access to and use of StayEase services, website, mobile interfaces, and related features.
-         By accessing or using StayEase, you acknowledge that you have read, understood, and agreed to these Terms."""),
-
-        ("2. Definitions",
-         """“Platform” refers to the StayEase website and associated services.
-         “User” refers to any individual or entity accessing the platform.
-         “Owner” refers to users listing properties.
-         “Tenant” refers to users booking properties."""),
-
-        ("3. Eligibility and Account Registration",
-         """Users must be at least 18 years of age and legally capable of entering binding agreements.
-         Users agree to provide accurate, current, and complete information.
-         StayEase reserves the right to suspend accounts that provide misleading or false data."""),
-
-        ("4. Platform Role and Disclaimer",
-         """StayEase acts solely as an intermediary technology platform.
-         StayEase does not own, control, manage, or inspect listed properties.
-         Rental agreements are formed directly between Owners and Tenants.
-         StayEase is not responsible for property conditions, disputes, or contract breaches."""),
-
-        ("5. User Responsibilities",
-         """Users agree to use the platform lawfully and ethically.
-         Owners must provide accurate property descriptions, pricing, and availability.
-         Tenants agree to respect property terms and local laws.
-         Misuse of the platform may result in permanent suspension."""),
-
-        ("6. Payments and Financial Terms",
-         """Listing fees, booking charges, and service fees may apply.
-         Payments are processed via third-party secure payment providers.
-         StayEase does not store full credit/debit card information.
-         Refund policies are subject to booking terms and applicable laws."""),
-
-        ("7. Cancellation and Refund Policy",
-         """Refund eligibility depends on property-specific cancellation terms.
-         StayEase may assist in dispute resolution but is not obligated to issue refunds.
-         Service fees may be non-refundable unless legally required."""),
-
-        ("8. Intellectual Property",
-         """All software, branding, trademarks, content, and design elements belong to StayEase.
-         Users may not reproduce, copy, distribute, or reverse engineer any part of the platform."""),
-
-        ("9. Prohibited Activities",
-         """Users may not:
-         • Engage in fraud or misrepresentation
-         • Attempt hacking or unauthorized access
-         • Post illegal or discriminatory content
-         • Circumvent payment mechanisms"""),
-
-        ("10. Limitation of Liability",
-         """To the maximum extent permitted by law, StayEase shall not be liable for indirect, incidental,
-         special, consequential, or punitive damages arising from platform use.
-         Total liability shall not exceed the amount paid by the user in the preceding 12 months."""),
-
-        ("11. Indemnification",
-         """Users agree to indemnify and hold harmless StayEase and its affiliates
-         from claims, liabilities, and damages arising from misuse of the platform."""),
-
-        ("12. Data Protection and Privacy",
-         """User data is processed in accordance with our Privacy Policy.
-         We implement reasonable security measures but cannot guarantee absolute security."""),
-
-        ("13. Force Majeure",
-         """StayEase shall not be liable for delays or failure to perform due to events beyond reasonable control,
-         including natural disasters, government actions, cyberattacks, or service outages."""),
-
-        ("14. Termination",
-         """StayEase may suspend or terminate accounts that violate these Terms.
-         Users may delete their accounts at any time."""),
-
-        ("15. Dispute Resolution and Arbitration",
-         """Disputes arising under these Terms shall first be attempted to be resolved amicably.
-         If unresolved, disputes shall be subject to binding arbitration under applicable Indian laws."""),
-
-        ("16. Governing Law",
-         """These Terms shall be governed by the laws of India.
-         Courts located in India shall have exclusive jurisdiction."""),
-
-        ("17. Changes to Terms",
-         """StayEase reserves the right to modify these Terms at any time.
-         Continued use after updates constitutes acceptance of revised Terms."""),
-    ]
-
-    for title, content in sections:
-        elements.append(Paragraph(title, styles["Heading2"]))
-        elements.append(Spacer(1, 6))
-        elements.append(Paragraph(content.replace("\n", "<br/>"), styles["Normal"]))
-        elements.append(Spacer(1, 14))
-
-    doc.build(elements)
-    return response
+    return _legal_pdf(legal.TERMS)
 
 
 def download_privacy_pdf(request):
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="StayEase_Privacy_Policy_Enterprise.pdf"'
+    return _legal_pdf(legal.PRIVACY)
 
-    doc = SimpleDocTemplate(response, pagesize=A4)
-    elements = []
-    styles = getSampleStyleSheet()
-
-    elements.append(Paragraph("StayEase Privacy Policy", styles["Heading1"]))
-    elements.append(Spacer(1, 12))
-    elements.append(Paragraph("Effective Date: 20 February 2026", styles["Normal"]))
-    elements.append(Spacer(1, 24))
-
-    sections = [
-        ("1. Introduction",
-         "StayEase is committed to protecting user privacy and personal data."),
-
-        ("2. Information We Collect",
-         """We collect:
-         • Personal Data (name, email, phone)
-         • Booking Data
-         • Payment confirmations
-         • Device & browser information"""),
-
-        ("3. Legal Basis for Processing",
-         """We process personal data based on:
-         • User consent
-         • Contractual necessity
-         • Legal compliance
-         • Legitimate business interests"""),
-
-        ("4. How We Use Data",
-         """Data is used for:
-         • Account management
-         • Booking processing
-         • Fraud prevention
-         • Platform improvement"""),
-
-        ("5. Data Sharing",
-         """We may share data with:
-         • Property Owners
-         • Payment processors
-         • Regulatory authorities (if required by law)"""),
-
-        ("6. International Transfers",
-         "Data may be processed in jurisdictions with different data protection laws."),
-
-        ("7. Data Retention",
-         "Personal data is retained only as long as necessary for business and legal obligations."),
-
-        ("8. Security Measures",
-         "We implement administrative, technical, and physical safeguards."),
-
-        ("9. User Rights",
-         """Users may:
-         • Request access
-         • Request correction
-         • Request deletion
-         • Withdraw consent"""),
-
-        ("10. Cookies and Tracking",
-         "Cookies are used for analytics and improving user experience."),
-
-        ("11. Children’s Privacy",
-         "StayEase is not intended for individuals under 18 years of age."),
-
-        ("12. Changes to Privacy Policy",
-         "We may update this Privacy Policy periodically."),
-
-        ("13. Contact Information",
-         "For privacy inquiries: support@stayease.com"),
-    ]
-
-    for title, content in sections:
-        elements.append(Paragraph(title, styles["Heading2"]))
-        elements.append(Spacer(1, 6))
-        elements.append(Paragraph(content.replace("\n", "<br/>"), styles["Normal"]))
-        elements.append(Spacer(1, 14))
-
-    doc.build(elements)
-    return response
 
 @login_required
 def profile_view(request):
@@ -641,3 +471,32 @@ def mark_notifications_read(request):
     ).update(is_read=True)
 
     return JsonResponse({"status": "ok"})
+
+
+def _notification_url(message, is_owner):
+    text = message.lower()
+    if "rent" in text:
+        return reverse("rent")
+    if "notice from" in text:
+        return reverse("notices")
+    if "issue" in text:
+        return reverse("maintenance")
+    if "booking" in text or "request" in text or "move" in text or "stay in room" in text:
+        return reverse("booking_list") if is_owner else reverse("dashboard")
+    return reverse("dashboard")
+
+
+@login_required
+def notification_feed(request):
+    from django.utils.timesince import timesince
+    profile = getattr(request.user, "userprofile", None)
+    is_owner = bool(profile and profile.role == "owner")
+    qs = Notification.objects.filter(user=request.user)
+    items = [{
+        "id": n.id, "message": n.message, "read": n.is_read,
+        "when": timesince(n.created_at).split(",")[0] + " ago",
+        "url": _notification_url(n.message, is_owner),
+    } for n in qs.order_by("-created_at", "-id")[:10]]
+    response = JsonResponse({"unread": qs.filter(is_read=False).count(), "items": items})
+    response["Cache-Control"] = "no-store"
+    return response

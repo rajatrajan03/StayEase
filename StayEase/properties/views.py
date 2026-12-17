@@ -341,6 +341,9 @@ def delete_room(request, room_id):
 
     if request.method == "POST":
         property_id = room.property.id
+        if Booking.objects.filter(room=room, status__in=["pending", "confirmed"]).exists():
+            messages.error(request, f"Room {room.room_number} has a tenant or a pending request. Close those first, then delete it.")
+            return redirect("property_detail", pk=property_id)
         room.delete()
         messages.success(request, "Room deleted successfully!")
         return redirect("property_detail", pk=property_id)

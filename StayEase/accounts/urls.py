@@ -20,4 +20,5 @@ urlpatterns = [
     path('profile/', profile_view, name='profile'),
     path('settings/', views.edit_profile, name='settings'),
     path("notifications/read/", views.mark_notifications_read, name="mark_notifications_read"),
+    path("notifications/feed/", views.notification_feed, name="notification_feed"),
 ]

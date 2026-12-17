@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} - StayEase{% endblock %}
+{% block content %}
+<header class="top"><div><a class="logo" href="/">{% logo %}</a>
+<nav>{% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Dashboard</a>{% else %}<a class="btn ghost" href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Get started</a>{% endif %}</nav></div></header>
+<div class="lg">
+<div class="hero-card lg-hero"><div><span class="eyebrow">Last updated {{ updated }}</span><h1>{{ doc.title }}</h1><p>{{ doc.intro }}</p></div>
+<div class="acts">{% if doc.slug == "terms" %}<a class="btn" href="/terms/pdf/" download>{% icon "receipt" %} Download PDF</a>{% else %}<a class="btn" href="/privacy/pdf/" download>{% icon "receipt" %} Download PDF</a>{% endif %}<button class="btn ghost" onclick="print()">Print</button></div></div>
+<div class="lg-switch"><a href="{% url 'terms' %}" class="{% if doc.slug == 'terms' %}on{% endif %}">{% icon "clipboard" %} Terms of Service</a><a href="{% url 'privacy' %}" class="{% if doc.slug == 'privacy' %}on{% endif %}">{% icon "shield" %} Privacy Policy</a></div>
+<div class="lg-grid"><nav class="lg-toc"><b>On this page</b>{% for title, lines in doc.sections %}<a href="#s{{ forloop.counter }}"><i>{{ forloop.counter }}</i>{{ title }}</a>{% endfor %}</nav>
+<div class="lg-body">{% for title, lines in doc.sections %}<section class="fs" id="s{{ forloop.counter }}"><h3><i>{{ forloop.counter }}</i>{{ title }}</h3><ul>{% for line in lines %}<li>{{ line }}</li>{% endfor %}</ul></section>{% endfor %}</div></div>
+</div>
+<footer class="foot"><span>&copy; {% now "Y" %} StayEase. All rights reserved.</span><span><a href="{% url 'terms' %}">Terms</a> &nbsp; <a href="{% url 'privacy' %}">Privacy</a></span></footer>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Page not found - StayEase{% endblock %}
+{% block content %}<div class="lost"><a class="logo" href="/">{% logo %}</a>
+<div class="lost-n">404</div><h1>This room does not exist</h1><p class="mut">The page you were looking for has moved out. Let's get you back inside.</p>
+<div class="acts"><a class="btn" href="/">{% icon "home" %} Back to home</a><a class="btn ghost" href="{% url 'tenant_property_list' %}">{% icon "search" %} Browse stays</a></div></div>{% endblock %}

@@ -1,12 +1,39 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><span class="eyebrow">Listing</span><h1>{% if form.instance.pk %}Edit property{% else %}Add a property{% endif %}</h1></div></div>
-<form class="form" style="max-width:780px" method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
-<div class="fs"><h3><i>1</i>About the place</h3><p class="mut">Give it a name people will remember.</p>
-<label class="field"><span>Property name</span>{{ form.name }}<span class="err">{{ form.name.errors }}</span></label><label class="field"><span>Description</span>{{ form.description }}<span class="err">{{ form.description.errors }}</span></label></div>
-<div class="fs"><h3><i>2</i>Where it is</h3><p class="mut">Tenants search by city and area.</p>
-<label class="field"><span>Address</span>{{ form.address }}<span class="err">{{ form.address.errors }}</span></label><div class="two"><label class="field"><span>City</span>{{ form.city }}<span class="err">{{ form.city.errors }}</span></label><label class="field"><span>State</span>{{ form.state }}<span class="err">{{ form.state.errors }}</span></label><label class="field"><span>Pincode</span>{{ form.pincode }}<span class="err">{{ form.pincode.errors }}</span></label><label class="field"><span>Area or landmark</span>{{ form.landmark }}<span class="err">{{ form.landmark.errors }}</span></label></div></div>
-<div class="fs"><h3><i>3</i>Photos</h3><p class="mut">A front photo becomes the cover of your listing.</p>
-<div class="two"><label class="field"><span>Front photo</span>{{ form.main_image }}<span class="err">{{ form.main_image.errors }}</span></label><label class="field"><span>Another photo</span>{{ form.back_image }}<span class="err">{{ form.back_image.errors }}</span></label></div>
-<div class="navrow"><a class="btn ghost" href="{% url 'property_list' %}">Cancel</a><button class="btn">Save property</button></div></div></form>
+<div class="head"><div><span class="eyebrow">Listing</span><h1>{% if form.instance.pk %}Edit property{% else %}List a new property{% endif %}</h1></div></div>
+<div class="formwrap"><form method="POST" enctype="multipart/form-data" id="wiz" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+<div class="steps"><span>1. The place</span><span>2. Location</span><span>3. Photos</span></div>
+<section class="step"><div class="fs"><h3><i>{% icon "building" %}</i>Tell us about the place</h3><p class="mut">A clear name and two honest lines get the most requests.</p>
+<label class="field"><span>Property name</span>{{ form.name }}<span class="err">{{ form.name.errors }}</span></label><label class="field"><span>Description</span>{{ form.description }}<span class="err">{{ form.description.errors }}</span></label>
+<div class="tips"><span>{% icon "tick" %} Mention what is nearby</span><span>{% icon "tick" %} Say who it suits</span><span>{% icon "tick" %} Note food or wifi</span></div>
+<div class="navrow"><a class="btn ghost" href="{% url 'property_list' %}">Cancel</a><button type="button" class="btn nojs-hide" data-go="1">Continue</button></div></div></section>
+<section class="step"><div class="fs"><h3><i>{% icon "pin" %}</i>Where is it?</h3><p class="mut">Tenants search by city and area, so these matter.</p>
+<label class="field"><span>Address</span>{{ form.address }}<span class="err">{{ form.address.errors }}</span></label><div class="two"><label class="field"><span>City</span>{{ form.city }}<span class="err">{{ form.city.errors }}</span></label><label class="field"><span>State</span>{{ form.state }}<span class="err">{{ form.state.errors }}</span></label><label class="field"><span>Pincode</span>{{ form.pincode }}<span class="err">{{ form.pincode.errors }}</span></label><label class="field"><span>Area or landmark</span>{{ form.landmark }}<span class="err">{{ form.landmark.errors }}</span></label></div>
+<div class="navrow"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button type="button" class="btn nojs-hide" data-go="1">Continue</button></div></div></section>
+<section class="step"><div class="fs"><h3><i>{% icon "eye" %}</i>Show it off</h3><p class="mut">The front photo becomes the cover. You can skip this and add photos later.</p>
+<div class="two"><label class="drop" data-drop><span class="drop-in">{% icon "layers" 30 %}<b>Front photo</b><small>Click or drop an image</small></span><img alt="" hidden>{{ form.main_image }}<span class="err">{{ form.main_image.errors }}</span></label><label class="drop" data-drop><span class="drop-in">{% icon "layers" 30 %}<b>Another photo</b><small>Inside, view or common area</small></span><img alt="" hidden>{{ form.back_image }}<span class="err">{{ form.back_image.errors }}</span></label></div>
+<div class="navrow" style="margin-top:18px"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button class="btn">{% icon "check" %} {% if form.instance.pk %}Save changes{% else %}Save and continue{% endif %}</button></div></div></section>
+</form>
+<aside class="summary"><span class="eyebrow">Live preview</span><div class="pc pv"><div class="img">{% icon "building" 46 %}<img id="pvimg" alt="" {% if form.instance.main_image %}src="{{ form.instance.main_image.url }}"{% else %}hidden{% endif %}><span class="badge">New listing</span></div>
+<div class="body"><div><h3 id="pvname">Your property name</h3><div class="mut loc">{% icon "pin" %} <span id="pvloc">Area, City</span></div></div><p class="mut" id="pvdesc">Your description will appear here as you type.</p></div></div></aside></div>
+<script>(function(){var f=document.getElementById('wiz');document.body.classList.add('js');
+var s=f.querySelectorAll('.step'),d=f.querySelectorAll('.steps span'),i=0;
+function show(){s.forEach(function(x,k){x.classList.toggle('on',k===i)});d.forEach(function(x,k){x.classList.toggle('on',k<=i)})}
+function bad(k){var b=null;s[k].querySelectorAll('input,select,textarea').forEach(function(el){if(!b&&!el.checkValidity())b=el});return b}
+var e=f.querySelector('.step .errorlist');if(e)i=[].indexOf.call(s,e.closest('.step'));
+f.addEventListener('click',function(ev){var b=ev.target.closest('[data-go]');if(!b)return;var g=+b.dataset.go;if(g>0){var x=bad(i);if(x){x.reportValidity();return}}i+=g;show()});
+f.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.tagName!=='TEXTAREA'&&i<2){ev.preventDefault();var x=bad(i);if(x)x.reportValidity();else{i++;show()}}});
+f.addEventListener('submit',function(ev){for(var k=0;k<3;k++){if(bad(k)){ev.preventDefault();i=k;show();setTimeout(function(){bad(i).reportValidity()},60);return}}});
+function v(n){return (f.querySelector('[name='+n+']')||{}).value||''}
+function live(){document.getElementById('pvname').textContent=v('name')||'Your property name';
+document.getElementById('pvloc').textContent=[v('landmark'),v('city')].filter(Boolean).join(', ')||'Area, City';
+var t=v('description');document.getElementById('pvdesc').textContent=t?(t.length>140?t.slice(0,140)+'...':t):'Your description will appear here as you type.'}
+f.addEventListener('input',live);
+f.querySelectorAll('[data-drop]').forEach(function(z){var inp=z.querySelector('input[type=file]'),im=z.querySelector('img');
+function set(){var file=inp.files[0];if(!file)return;var u=URL.createObjectURL(file);im.src=u;im.hidden=false;z.classList.add('has');if(inp.name==='main_image'){var p=document.getElementById('pvimg');p.src=u;p.hidden=false}}
+inp.addEventListener('change',set);
+z.addEventListener('dragover',function(ev){ev.preventDefault();z.classList.add('over')});
+z.addEventListener('dragleave',function(){z.classList.remove('over')});
+z.addEventListener('drop',function(ev){ev.preventDefault();z.classList.remove('over');if(ev.dataTransfer.files.length){inp.files=ev.dataTransfer.files;set()}})});
+live();show()})();</script>
 {% endblock %}
