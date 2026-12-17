@@ -1,8 +1,0 @@
-{% extends "base.html" %}
-{% block content %}<div class="auth">
-<div class="side"><a class="logo" href="/"><i>S</i><span>StayEase</span></a>
-<div><h2>A room that feels like yours.</h2><p>Browse rooms, track your requests and manage your property, all from one dashboard.</p></div><small>&copy; StayEase</small></div>
-<div class="main"><div class="box">
-{% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
-{% block form %}{% endblock %}
-</div></div></div>{% endblock %}

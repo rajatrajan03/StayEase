@@ -1,12 +1,78 @@
-{% extends "accounts/_auth.html" %}
-{% block form %}<h1>Create your account</h1><p class="mut">It takes less than a minute.</p>
-<form method="POST" action="{% url 'signup' %}">{% csrf_token %}
-<label class="field"><span>Full name</span><input type="text" name="full_name" placeholder="Your name" required></label>
-<label class="field"><span>Phone</span><input type="tel" name="phone" placeholder="+91 98765 43210" maxlength="15" required></label>
-<label class="field"><span>Email</span><input type="email" name="email" placeholder="you@example.com" required></label>
-<label class="field"><span>Password</span><input type="password" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required></label>
-<label class="field"><span>I am a</span><select name="role"><option value="tenant">Tenant, looking for a room</option><option value="owner">Owner, listing a property</option></select></label>
-<label class="check"><input type="checkbox" name="agree_terms" required><span>I agree to the <a class="l" href="{% url 'terms' %}">Terms</a> and <a class="l" href="{% url 'privacy' %}">Privacy Policy</a></span></label>
-<button class="btn wide">Create account</button></form>
-<p class="foot-link">Already have an account? <a class="l" href="{% url 'login' %}">Log in</a></p>
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-page">
+    <div class="auth-logo">
+        <div class="logo-icon">S</div>
+        <span>StayEase</span>
+    </div>
+
+    <div class="auth-card">
+        <h2>Create Account</h2>
+        <p class="subtitle">Join 10,00+ residents today</p>
+        {% if messages %}
+            {% for message in messages %}
+                <div style="color:red;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" action="{% url 'signup' %}">
+            {% csrf_token %}
+
+            <div class="row">
+                <div class="field">
+                    <label>FULL NAME</label>
+                    <input type="text" name="full_name" placeholder="Your Name" required>
+                </div>
+
+                <div class="field">
+                    <label>PHONE NUMBER</label>
+                    <input type="text" name="phone" placeholder="+91 9118181818" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>EMAIL ADDRESS</label>
+                <input type="email" name="email" placeholder="name@company.com" required>
+            </div>
+
+            <div class="field">
+                <label>PASSWORD</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            
+            <div class="role-row">
+                <label for="role">Select Role :</label>
+                <select name="role" id="role" required>
+                    <option value="tenant">Tenant</option>
+                    <option value="owner">Owner</option>
+                </select>
+            </div>
+
+            <div class="terms-row">
+                <label class="terms-label">
+                    <input type="checkbox" name="agree_terms" required>
+                    I agree to the 
+                    <a href="{% url 'terms' %}">Terms of Service</a>
+                    and 
+                    <a href="{% url 'privacy' %}">Privacy Policy</a>
+                </label>
+            </div>
+
+            <button type="submit" class="create-btn">
+                Create Account →
+            </button>
+            
+        </form>
+
+
+
+        <p class="login-link">
+            Already have an account?
+            <a href="{% url 'login' %}">Log in here</a>
+        </p>
+
+    </div>
+</div>
 {% endblock %}

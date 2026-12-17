@@ -1,7 +1,14 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><h1>Publish your listing</h1></div>
-<div class="card form" style="max-width:460px"><p class="mut">Listing fee</p><h1>₹1,000</h1>
-<p style="margin:14px 0 20px">This publishes <b>{{ property.name }}</b> so tenants can find it.<br><span class="badge pending">Demo project: no real money is charged</span></p>
-<form method="POST">{% csrf_token %}<div class="acts"><button class="btn">Simulate payment and publish</button><a class="btn ghost" href="{% url 'property_list' %}">Later</a></div></form></div>
+
+<h1>Complete Payment</h1>
+<p>To activate <strong>{{ property.name }}</strong>, pay ₹1000 listing fee.</p>
+
+<form method="POST">
+    {% csrf_token %}
+    <button type="submit" class="primary-btn">
+        Pay ₹1000 & Activate
+    </button>
+</form>
+
 {% endblock %}
