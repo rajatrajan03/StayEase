@@ -220,7 +220,8 @@ def forgot_password(request):
     if request.method == "POST":
         email = (request.POST.get("email") or "").strip()
         user = User.objects.filter(email__iexact=email).first() if email else None
-        if user and user.username not in DEMO_EMAILS:
+        recently = user and PasswordResetToken.objects.filter(user=user, created_at__gte=now() - timedelta(minutes=2)).exists()
+        if user and not recently and user.username not in DEMO_EMAILS:
             PasswordResetToken.objects.filter(user=user).delete()
             token_obj = PasswordResetToken.objects.create(user=user)
             reset_link = request.build_absolute_uri(reverse("reset_password", args=[token_obj.token]))
@@ -417,6 +418,7 @@ def edit_profile(request):
 
             # Keep user logged in
             update_session_auth_hash(request, request.user)
+            emails.password_changed(request.user, request.build_absolute_uri(reverse("login")))
 
             messages.success(request, "Password changed successfully!")
             return redirect("settings")
@@ -438,6 +440,7 @@ def edit_profile(request):
             request.user.username = email
         request.user.first_name = request.POST.get("first_name") or ""
         request.user.last_name = request.POST.get("last_name") or ""
+        old_email = request.user.email
         request.user.email = email
 
         profile.phone = request.POST.get("phone")
@@ -453,6 +456,8 @@ def edit_profile(request):
 
         request.user.save()
         profile.save()
+        if old_email and old_email.lower() != email:
+            emails.email_changed(request.user, old_email)
 
         return redirect("settings")
 

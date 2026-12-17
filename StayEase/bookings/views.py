@@ -173,6 +173,7 @@ def withdraw_request(request, booking_id):
             messages.error(request, "Only a pending request can be withdrawn.")
             return redirect("dashboard")
         booking.status = "cancelled"
+        booking._withdrawn = True
         booking.save()
         Notification.objects.create(user=booking.room.property.owner,
             message=f"{request.user.first_name} withdrew the request for Room {booking.room.room_number}.")
