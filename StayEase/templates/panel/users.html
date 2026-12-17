@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}{% block panel %}
+<div class="ptop"><div><h1>Users</h1><p class="mut">{{ page.paginator.count }} accounts</p></div>
+<form class="psearch"><input name="q" value="{{ q }}" placeholder="Search name or email"><input type="hidden" name="status" value="{{ f }}"><button class="btn">Search</button></form></div>
+<div class="pchips">{% for key, label in filters %}<a class="{% if key == f %}on{% endif %}" href="?status={{ key }}&q={{ q|urlencode }}">{{ label }}</a>{% endfor %}</div>
+<div class="plist">{% for u in page %}<div class="pitem big"><span class="av">{{ u.first_name|default:u.username|first|upper }}</span>
+<div><b>{{ u.get_full_name|default:u.username }}</b><small>{{ u.email }} &middot; joined {{ u.date_joined|date:"j M Y" }}</small></div>
+<span class="tag">{% if u.is_superuser %}Admin{% else %}{{ u.userprofile.role|default:"user"|capfirst }}{% endif %}</span>
+{% if not u.is_active %}<span class="tag s-rejected">Blocked</span>{% endif %}
+{% if not u.is_superuser %}<form method="post" action="/admin/users/{{ u.id }}/toggle/">{% csrf_token %}<button class="btn {% if u.is_active %}ghost{% endif %}">{% if u.is_active %}Block{% else %}Unblock{% endif %}</button></form>{% endif %}
+</div>{% empty %}<p class="pempty">No accounts match this.</p>{% endfor %}</div>
+{% if page.paginator.num_pages > 1 %}<div class="ppage">{% if page.has_previous %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}{% block panel %}
+<div class="ptop"><div><h1>Properties</h1><p class="mut">{{ page.paginator.count }} properties</p></div>
+<form class="psearch"><input name="q" value="{{ q }}" placeholder="Search name, city or owner"><input type="hidden" name="status" value="{{ f }}"><button class="btn">Search</button></form></div>
+<div class="pchips">{% for key, label in filters %}<a class="{% if key == f %}on{% endif %}" href="?status={{ key }}&q={{ q|urlencode }}">{{ label }}</a>{% endfor %}</div>
+<div class="plist">{% for p in page %}<div class="pitem big"><span class="av">{{ p.name|first|upper }}</span>
+<div><b>{{ p.name }}</b><small>{{ p.city|default:"No city" }} &middot; {{ p.room_count }} rooms &middot; {{ p.owner.email }}</small></div>
+<span class="tag {% if p.is_active %}s-confirmed{% else %}s-rejected{% endif %}">{% if p.is_active %}Live{% else %}Hidden{% endif %}</span>
+<form method="post" action="/admin/properties/{{ p.id }}/toggle/">{% csrf_token %}<button class="btn {% if p.is_active %}ghost{% endif %}">{% if p.is_active %}Hide{% else %}Make live{% endif %}</button></form>
+</div>{% empty %}<p class="pempty">No properties match this.</p>{% endfor %}</div>
+{% if page.paginator.num_pages > 1 %}<div class="ppage">{% if page.has_previous %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}{% endblock %}

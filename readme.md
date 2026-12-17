@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="StayEase/static/img/logo/stayease-icon-192.png" alt="StayEase logo" width="96">
+
 # StayEase
 
 **Find a room that feels like home.**

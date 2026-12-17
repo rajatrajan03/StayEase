@@ -1,0 +1,8 @@
+{% extends "panel/base.html" %}{% block panel %}
+<div class="ptop"><div><h1>{{ title }}</h1><p class="mut">{{ page.paginator.count }} records</p></div></div>
+<div class="pchips">{% for key, label in filters %}<a class="{% if key == f %}on{% endif %}" href="?status={{ key }}&q={{ q|urlencode }}">{{ label }}</a>{% endfor %}</div>
+<div class="plist">{% for r in rows %}<div class="pitem big"><span class="av">{{ r.main|first|upper }}</span>
+<div><b>{{ r.main }}</b><small>{{ r.sub }} &middot; {{ r.when|date:"j M Y" }}</small></div>
+{% if r.side %}<strong>{{ r.side }}</strong>{% endif %}<span class="tag s-{{ r.status }}">{{ r.label }}</span>
+</div>{% empty %}<p class="pempty">Nothing here yet.</p>{% endfor %}</div>
+{% if page.paginator.num_pages > 1 %}<div class="ppage">{% if page.has_previous %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn ghost" href="?status={{ f }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}{% endblock %}

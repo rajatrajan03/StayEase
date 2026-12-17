@@ -35,7 +35,7 @@ def _send(to, subject, heading, lines, button, url, note, rows=()):
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1eee6;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fdfcf9;border:1px solid #e7e2d6;border-radius:22px;overflow:hidden;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <tr><td style="background:#262420;padding:26px 32px;border-bottom:4px solid #bd6a4a">
-<span style="font-family:Georgia,serif;font-size:25px;color:#f6efe3">Stay<span style="color:#e5a88d">Ease</span></span></td></tr>
+<span style="font-family:Georgia,serif;font-size:25px;color:#f6efe3"><img src="https://www.stayease.site/apple-touch-icon.png" width="34" height="34" alt="" style="vertical-align:middle;border-radius:10px;margin-right:10px;border:0">Stay<span style="color:#e5a88d">Ease</span></span></td></tr>
 <tr><td style="padding:34px 32px 10px">
 <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:25px;line-height:1.25;font-weight:600;color:#2d2b27">{escape(heading)}</h1>
 {paras}{table}

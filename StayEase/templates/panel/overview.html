@@ -1,0 +1,26 @@
+{% extends "panel/base.html" %}{% block panel %}
+<div class="ph"><div><small>{% now "l, j F" %}</small><h1>StayEase at a glance</h1>
+<p>{{ users }} people, {{ properties }} properties, {{ bookings }} bookings so far.</p></div>
+<div class="pulse"><i></i> Site is live</div></div>
+<div class="pstats">
+<a class="ps" href="/admin/users/" style="--d:0"><i>{% icon "users" %}</i><b>{{ users }}</b><span>Users, {{ new_14 }} new in 14 days</span></a>
+<a class="ps" href="/admin/properties/" style="--d:1"><i>{% icon "building" %}</i><b>{{ live }}</b><span>Live properties out of {{ properties }}</span></a>
+<a class="ps" href="/admin/bookings/" style="--d:2"><i>{% icon "clipboard" %}</i><b>{{ bookings }}</b><span>Bookings, {{ taken }} active stays</span></a>
+<a class="ps" href="/admin/rent/?status=confirmed" style="--d:3"><i>{% icon "wallet" %}</i><b>&#8377;{{ rent_total }}</b><span>Rent confirmed on StayEase</span></a>
+</div>
+<div class="pgrid">
+<section class="pc wide"><h3>New signups</h3><p class="mut">Last 14 days</p>
+<div class="pbars">{% for b in bars %}<div title="{{ b.day|date:'j M' }}: {{ b.n }}"><em>{% if b.n %}{{ b.n }}{% endif %}</em><i style="--h:{{ b.h }}%;--d:{{ forloop.counter0 }}"{% if not b.n %} class="z"{% endif %}></i><small>{{ b.day|date:"j" }}</small></div>{% endfor %}</div></section>
+<section class="pc"><h3>Who is here</h3><p class="mut">Owners and tenants</p>
+<div class="ring" style="--p:{{ owner_pct }}"><div><b>{{ owner_pct }}%</b><small>owners</small></div></div>
+<div class="leg"><span><i class="a"></i>{{ owners }} owners</span><span><i></i>{{ tenants }} tenants</span></div></section>
+<section class="pc wide"><h3>Needs a look</h3><p class="mut">Tap a row to open it</p>
+{% for n, label, url, ic in todo %}<a class="prow" href="{{ url }}"><i>{% icon ic %}</i><b>{{ n }}</b><span>{{ label }}</span><em>&#8594;</em></a>{% endfor %}</section>
+<section class="pc"><h3>Seats filled</h3><p class="mut">Across every room</p>
+<div class="ring g" style="--p:{{ occupancy }}"><div><b>{{ occupancy }}%</b><small>occupied</small></div></div>
+<div class="leg"><span><i class="g"></i>{{ taken }} taken</span><span><i></i>{{ seats }} total</span></div></section>
+<section class="pc half"><h3>Latest people</h3>
+{% for u in newest %}<div class="pitem"><span class="av">{{ u.first_name|default:u.username|first|upper }}</span><div><b>{{ u.get_full_name|default:u.username }}</b><small>{{ u.email }}</small></div><span class="tag">{{ u.userprofile.role|default:"user"|capfirst }}</span></div>{% empty %}<p class="mut">No one has signed up yet.</p>{% endfor %}</section>
+<section class="pc half"><h3>Latest bookings</h3>
+{% for b in recent %}<div class="pitem"><span class="av">{{ b.tenant.first_name|default:b.tenant.username|first|upper }}</span><div><b>{{ b.tenant.get_full_name|default:b.tenant.username }}</b><small>{{ b.room.property.name }}, Room {{ b.room.room_number }}</small></div><span class="tag s-{{ b.status }}">{{ b.get_status_display }}</span></div>{% empty %}<p class="mut">No bookings yet.</p>{% endfor %}</section>
+</div>{% endblock %}

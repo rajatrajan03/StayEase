@@ -1,4 +1,5 @@
-from django.contrib import admin
+from accounts import panel
+from stayease import branding
 from django.http import Http404
 from django.urls import path, include, re_path
 from django.views.generic import RedirectView
@@ -11,8 +12,13 @@ def closed(request):
 
 
 urlpatterns = [
-    path('admin/login/', RedirectView.as_view(url='/login/?next=/admin/')),
-    path('admin/', admin.site.urls),
+    path('favicon.ico', branding.favicon),
+    path('apple-touch-icon.png', branding.touch_icon),
+    path('apple-touch-icon-precomposed.png', branding.touch_icon),
+    path('icon-192.png', branding.icon_192),
+    path('icon-512.png', branding.icon_512),
+    path('site.webmanifest', branding.manifest),
+    path('admin/', include(panel.urlpatterns)),
     path('', include('accounts.urls')),   
     # allauth ships its own login, email and password pages. None of them are part of this product.
     path('accounts/login/', RedirectView.as_view(pattern_name='login', query_string=True)),

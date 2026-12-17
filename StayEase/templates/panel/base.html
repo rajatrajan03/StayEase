@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>StayEase Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#262420">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=13">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}?v=13">
+<script src="{% static 'js/app.js' %}?v=13" defer></script>
+</head><body><div class="app">
+<aside class="sb"><a class="logo" href="/admin/">{% logo %}</a>
+<span class="grp">Admin</span>
+<a class="nav {% if tab == 'overview' %}on{% endif %}" href="/admin/"><i>{% icon "home" %}</i> Overview</a>
+<a class="nav {% if tab == 'users' %}on{% endif %}" href="/admin/users/"><i>{% icon "users" %}</i> Users</a>
+<a class="nav {% if tab == 'listings' %}on{% endif %}" href="/admin/properties/"><i>{% icon "building" %}</i> Properties</a>
+<a class="nav {% if tab == 'bookings' %}on{% endif %}" href="/admin/bookings/"><i>{% icon "clipboard" %}</i> Bookings</a>
+<a class="nav {% if tab == 'rent' %}on{% endif %}" href="/admin/rent/"><i>{% icon "wallet" %}</i> Rent</a>
+<a class="nav {% if tab == 'issues' %}on{% endif %}" href="/admin/issues/"><i>{% icon "wrench" %}</i> Maintenance</a>
+<span class="grp">Go to</span>
+<a class="nav" href="/dashboard/"><i>{% icon "user" %}</i> My dashboard</a>
+<a class="nav out" href="{% url 'logout' %}"><i>{% icon "logout" %}</i> Log out</a></aside>
+<main class="wrap"><div class="bar"><span class="badge">Admin panel</span></div>
+{% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
+{% block panel %}{% endblock %}
+</main></div>
+<nav class="tabbar">
+<a class="tb {% if tab == 'overview' %}on{% endif %}" href="/admin/"><i>{% icon "home" %}</i> Home</a>
+<a class="tb {% if tab == 'users' %}on{% endif %}" href="/admin/users/"><i>{% icon "users" %}</i> Users</a>
+<a class="tb {% if tab == 'listings' %}on{% endif %}" href="/admin/properties/"><i>{% icon "building" %}</i> Stays</a>
+<a class="tb {% if tab == 'bookings' %}on{% endif %}" href="/admin/bookings/"><i>{% icon "clipboard" %}</i> Bookings</a>
+<details class="more"><summary class="tb"><i>{% icon "menu" %}</i> More</summary><div class="sheet">
+<a class="ml" href="/admin/rent/"><i>{% icon "wallet" %}</i> Rent</a>
+<a class="ml" href="/admin/issues/"><i>{% icon "wrench" %}</i> Maintenance</a>
+<a class="ml" href="/dashboard/"><i>{% icon "user" %}</i> My dashboard</a>
+<a class="ml" href="{% url 'logout' %}"><i>{% icon "logout" %}</i> Log out</a>
+</div></details></nav>
+</body></html>
