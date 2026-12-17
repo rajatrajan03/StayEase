@@ -143,6 +143,8 @@ def login_view(request):
 
 @login_required(login_url="login")
 def dashboard(request):
+    if request.user.is_superuser:
+        return redirect("/admin/")
 
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     if profile.role == "owner":

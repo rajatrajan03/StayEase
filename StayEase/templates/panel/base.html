@@ -17,7 +17,7 @@
 <a class="nav {% if tab == 'rent' %}on{% endif %}" href="/admin/rent/"><i>{% icon "wallet" %}</i> Rent</a>
 <a class="nav {% if tab == 'issues' %}on{% endif %}" href="/admin/issues/"><i>{% icon "wrench" %}</i> Maintenance</a>
 <span class="grp">Go to</span>
-<a class="nav" href="/dashboard/"><i>{% icon "user" %}</i> My dashboard</a>
+<a class="nav" href="/"><i>{% icon "eye" %}</i> View website</a>
 <a class="nav out" href="{% url 'logout' %}"><i>{% icon "logout" %}</i> Log out</a></aside>
 <main class="wrap"><div class="bar"><span class="badge">Admin panel</span></div>
 {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
@@ -31,7 +31,7 @@
 <details class="more"><summary class="tb"><i>{% icon "menu" %}</i> More</summary><div class="sheet">
 <a class="ml" href="/admin/rent/"><i>{% icon "wallet" %}</i> Rent</a>
 <a class="ml" href="/admin/issues/"><i>{% icon "wrench" %}</i> Maintenance</a>
-<a class="ml" href="/dashboard/"><i>{% icon "user" %}</i> My dashboard</a>
+<a class="ml" href="/"><i>{% icon "eye" %}</i> View website</a>
 <a class="ml" href="{% url 'logout' %}"><i>{% icon "logout" %}</i> Log out</a>
 </div></details></nav>
 </body></html>
