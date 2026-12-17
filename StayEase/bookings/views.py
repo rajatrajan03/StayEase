@@ -4,14 +4,17 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.timezone import now
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import owner_required
 from accounts.models import Notification
 from properties.models import Room
 
-from .models import Booking
+from .forms import MoveInForm, RequestForm
+from .models import Booking, BookingDetail
 
 
 @owner_required
@@ -66,37 +69,81 @@ def update_booking_status(request, booking_id, status):
 
 
 @login_required
-@require_POST
 def book_room(request, room_id):
     room = get_object_or_404(Room, id=room_id, property__is_active=True, property__is_paid_listing=True)
-    back = redirect("tenant_property_detail", pk=room.property_id)
     if room.property.owner_id == request.user.id:
         messages.error(request, "You cannot book your own room.")
         return redirect("dashboard")
-    raw = request.POST.get("move_in_date", "")
-    try:
-        move_in = date.fromisoformat(raw) if raw else date.today()
-    except ValueError:
-        messages.error(request, "Please pick a valid move-in date.")
-        return redirect("room_detail", pk=room.pk)
-    if not date.today() <= move_in <= date.today() + timedelta(days=365):
-        messages.error(request, "Move-in date must be between today and one year from now.")
-        return redirect("room_detail", pk=room.pk)
-    with transaction.atomic():
-        room = Room.objects.select_for_update().get(pk=room.pk)
-        mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"])
-        if mine.exists():
-            messages.warning(request, "You already have a request or booking for this room.")
-            return back
-        taken = Booking.objects.filter(room=room, status="confirmed").count()
-        if not room.is_available or taken >= room.capacity:
-            messages.error(request, "This room is full right now.")
-            return back
-        Booking.objects.create(tenant=request.user, room=room, move_in_date=move_in, status="pending")
-        Notification.objects.create(user=room.property.owner,
-            message=f"New booking request for Room {room.room_number} by {request.user.first_name}")
-    messages.success(request, "Booking request sent. Waiting for owner approval.")
-    return back
+    mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"]).first()
+    if mine:
+        messages.warning(request, "You already have a request or booking for this room.")
+        return redirect("booking_detail", booking_id=mine.id)
+
+    profile = getattr(request.user, "userprofile", None)
+    form = RequestForm(request.POST or None, initial={
+        "move_in_date": date.today(), "stay_months": 6, "phone": (profile.phone if profile else "") or "",
+    })
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            room = Room.objects.select_for_update().get(pk=room.pk)
+            if Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"]).exists():
+                return redirect("dashboard")
+            taken = Booking.objects.filter(room=room, status="confirmed").count()
+            if not room.is_available or taken >= room.capacity:
+                messages.error(request, "This room just filled up. Try another one.")
+                return redirect("tenant_property_detail", pk=room.property_id)
+            booking = Booking.objects.create(tenant=request.user, room=room,
+                                             move_in_date=form.cleaned_data["move_in_date"], status="pending")
+            detail = form.save(commit=False)
+            detail.booking = booking
+            detail.save()
+            Notification.objects.create(user=room.property.owner,
+                message=f"New booking request for Room {room.room_number} by {request.user.first_name}")
+        messages.success(request, "Request sent. You will hear back once the owner decides.")
+        return redirect("booking_detail", booking_id=booking.id)
+
+    step = 1
+    if form.is_bound and form.errors:
+        first = {"move_in_date": 1, "stay_months": 1, "occupation": 2, "organisation": 2}
+        step = min(first.get(k, 3) for k in form.errors)
+    return render(request, "bookings/book_room.html", {
+        "room": room, "form": form, "step": step,
+        "today": date.today().isoformat(), "max_date": (date.today() + timedelta(days=365)).isoformat(),
+    })
+
+
+@login_required
+def booking_detail(request, booking_id):
+    booking = get_object_or_404(Booking.objects.select_related("room__property", "tenant"), id=booking_id)
+    is_owner = booking.room.property.owner_id == request.user.id
+    if not is_owner and booking.tenant_id != request.user.id:
+        raise Http404
+    detail = BookingDetail.objects.filter(booking=booking).first()
+    return render(request, "bookings/booking_detail.html", {
+        "booking": booking, "detail": detail, "is_owner": is_owner,
+        # Contact details open up for the owner only after approval.
+        "show_private": (not is_owner) or booking.status == "confirmed",
+        "movein_done": bool(detail and detail.movein_done_at),
+    })
+
+
+@login_required
+def move_in(request, booking_id):
+    booking = get_object_or_404(Booking, id=booking_id, tenant=request.user)
+    detail = BookingDetail.objects.filter(booking=booking).first()
+    if booking.status != "confirmed" or detail is None:
+        messages.info(request, "The move-in form opens after the owner approves your request.")
+        return redirect("booking_detail", booking_id=booking.id)
+    form = MoveInForm(request.POST or None, instance=detail)
+    if request.method == "POST" and form.is_valid():
+        detail = form.save(commit=False)
+        detail.movein_done_at = now()
+        detail.save()
+        Notification.objects.create(user=booking.room.property.owner,
+            message=f"{request.user.first_name} completed the move-in form for Room {booking.room.room_number}.")
+        messages.success(request, "All set. The owner can see your move-in details now.")
+        return redirect("booking_detail", booking_id=booking.id)
+    return render(request, "bookings/move_in.html", {"booking": booking, "form": form})
 
 
 @login_required

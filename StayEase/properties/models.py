@@ -1,3 +1,4 @@
+import builtins
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -36,6 +37,19 @@ class Room(models.Model):
     capacity = models.IntegerField()
     is_available = models.BooleanField(default=True)
     image = models.ImageField(upload_to="rooms/", blank=True, null=True)
+
+    ROOM_TYPES = [("shared", "Shared room"), ("private", "Private room"), ("studio", "Studio")]
+    GENDERS = [("any", "Anyone"), ("boys", "Boys only"), ("girls", "Girls only")]
+    AMENITIES = ["Wifi", "AC", "Attached bathroom", "Laundry", "Study table", "Wardrobe", "Geyser", "Parking", "Power backup", "Balcony"]
+    room_type = models.CharField(max_length=10, choices=ROOM_TYPES, default="shared")
+    gender = models.CharField(max_length=10, choices=GENDERS, default="any")
+    food_included = models.BooleanField(default=False)
+    amenities = models.CharField(max_length=400, blank=True)
+    description = models.TextField(blank=True)
+
+    @builtins.property  # the model has a field called property
+    def amenity_list(self):
+        return [a for a in self.amenities.split(",") if a]
 
     created_at = models.DateTimeField(auto_now_add=True)
 

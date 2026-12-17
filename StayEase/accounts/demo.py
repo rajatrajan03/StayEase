@@ -45,6 +45,7 @@ def seed():
         users[email] = user
     owner = users["owner@stayease.demo"]
     if Property.objects.filter(owner=owner).exists():
+        enrich(owner)
         return
     rooms = []
     for name, city, state, landmark, text, items in SAMPLES:
@@ -60,3 +61,32 @@ def seed():
     Notification.objects.create(user=owner, message="Priya sent a booking request for Room 102.")
     Notification.objects.create(user=owner, message="Aman sent a booking request for Room A1.")
     Notification.objects.create(user=users["tenant@stayease.demo"], message="Your booking for Room 101 has been approved.")
+    enrich(owner)
+
+
+def enrich(owner):
+    """Fill in room details and applications for the sample data. Safe to run again."""
+    from bookings.models import Booking, BookingDetail
+    from properties.models import Room
+
+    looks = [
+        ("shared", "any", True, "Wifi,Study table,Wardrobe,Laundry", "Good light through the day and a big shared wardrobe."),
+        ("shared", "boys", True, "Wifi,AC,Attached bathroom,Geyser", "Cool, quiet room with its own bathroom."),
+        ("private", "any", False, "Wifi,AC,Balcony,Power backup,Parking", "A room to yourself with a small balcony."),
+        ("shared", "girls", True, "Wifi,Laundry,Geyser,Study table", "Close to the kitchen, homely food twice a day."),
+    ]
+    for i, room in enumerate(Room.objects.filter(property__owner=owner, amenities="").order_by("id")):
+        t, g, food, amenities, text = looks[i % len(looks)]
+        if room.capacity == 1:
+            t = "private"
+        room.room_type, room.gender, room.food_included, room.amenities, room.description = t, g, food, amenities, text
+        room.save()
+
+    people = {
+        "tenant@stayease.demo": ("98765 01234", "student", "Lovely Professional University", "Sunita Verma", "98765 05678", "Final year CSE student. Quiet, mostly out during the day."),
+        "priya@stayease.demo": ("98111 02345", "working", "Infosys, Chandigarh", "Rakesh Singh", "98111 06789", "Just joined work here and looking for a calm place close to office."),
+    }
+    for booking in Booking.objects.filter(tenant__username__in=people, detail__isnull=True):
+        phone, job, org, ename, ephone, note = people[booking.tenant.username]
+        BookingDetail.objects.create(booking=booking, phone=phone, occupation=job, organisation=org,
+            stay_months=11, emergency_name=ename, emergency_phone=ephone, message=note)

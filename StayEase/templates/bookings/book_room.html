@@ -1,0 +1,33 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Booking request</span><h1>Room {{ room.room_number }} at {{ room.property.name }}</h1></div></div>
+<div class="formwrap"><form method="POST" id="wiz" novalidate>{% csrf_token %}
+<div class="steps"><span>1. Your stay</span><span>2. About you</span><span>3. Contact</span></div>
+<section class="step"><div class="fs"><h3><i>1</i>When are you coming?</h3><p class="mut">The owner uses this to check the seat will be free.</p>
+<div class="two"><label class="field"><span>Move-in date</span>{{ form.move_in_date }}<span class="err">{{ form.move_in_date.errors }}</span></label><label class="field"><span>How many months?</span>{{ form.stay_months }}<span class="err">{{ form.stay_months.errors }}</span></label></div>
+<div class="navrow"><a class="btn ghost" href="{% url 'room_detail' room.id %}">Back to room</a><button type="button" class="btn nojs-hide" data-go="1">Continue</button></div></div></section>
+<section class="step"><div class="fs"><h3><i>2</i>Tell the owner about you</h3><p class="mut">This is what the owner sees before deciding.</p>
+<label class="field"><span>You are a</span>{{ form.occupation }}<span class="err">{{ form.occupation.errors }}</span></label><label class="field"><span>College or company</span>{{ form.organisation }}<span class="err">{{ form.organisation.errors }}</span></label><label class="field"><span>Message to the owner</span>{{ form.message }}<span class="err">{{ form.message.errors }}</span></label>
+<div class="navrow"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button type="button" class="btn nojs-hide" data-go="1">Continue</button></div></div></section>
+<section class="step"><div class="fs"><h3><i>3</i>How can you be reached?</h3><p class="mut">Kept private. The owner sees these only after approving your request.</p>
+<label class="field"><span>Your phone number</span>{{ form.phone }}<span class="err">{{ form.phone.errors }}</span></label><div class="two"><label class="field"><span>Emergency contact name</span>{{ form.emergency_name }}<span class="err">{{ form.emergency_name.errors }}</span></label><label class="field"><span>Emergency contact number</span>{{ form.emergency_phone }}<span class="err">{{ form.emergency_phone.errors }}</span></label></div>
+<div class="note">🔒 No ID or address is needed yet. We ask for those only after the owner says yes.</div>
+<div class="navrow" style="margin-top:18px"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button class="btn">Send request</button></div></div></section>
+</form>
+<aside class="card summary up d2">{% if room.image %}<img src="{{ room.image.url }}" alt="">{% endif %}
+<h3>{{ room.property.name }}</h3><p class="mut">Room {{ room.room_number }}, {{ room.property.city|default_if_none:"" }}</p>
+<div style="margin-top:10px"><div class="kv"><span>Rent</span><b>₹{{ room.rent|floatformat:"0g" }} / month</b></div>
+<div class="kv"><span>Security deposit</span><b>₹{{ room.rent|floatformat:"0g" }}</b></div>
+<div class="kv"><span>Room type</span><b>{{ room.get_room_type_display }}</b></div>
+<div class="kv"><span>For</span><b>{{ room.get_gender_display }}</b></div>
+<div class="kv"><span>Food</span><b>{% if room.food_included %}Included{% else %}Not included{% endif %}</b></div></div></aside></div>
+<script>(function(){var f=document.getElementById('wiz');document.body.classList.add('js');
+var s=f.querySelectorAll('.step'),d=f.querySelectorAll('.steps span'),i={{ step }}-1;
+var m=f.querySelector('[name=move_in_date]');m.min='{{ today }}';m.max='{{ max_date }}';
+function show(){s.forEach(function(x,k){x.classList.toggle('on',k===i)});d.forEach(function(x,k){x.classList.toggle('on',k<=i)});scrollTo({top:0,behavior:'smooth'})}
+function valid(k){var bad=null;s[k].querySelectorAll('input,select,textarea').forEach(function(el){if(!bad&&!el.checkValidity())bad=el});if(bad){bad.reportValidity();return false}return true}
+f.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(!b)return;var g=+b.dataset.go;if(g>0&&!valid(i))return;i+=g;show()});
+f.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'&&i<2){e.preventDefault();if(valid(i)){i++;show()}}});
+f.addEventListener('submit',function(e){for(var k=0;k<3;k++){var ok=true;s[k].querySelectorAll('input,select,textarea').forEach(function(el){if(!el.checkValidity())ok=false});if(!ok){e.preventDefault();i=k;show();setTimeout(function(){valid(k)},60);return}}});
+show()})();</script>
+{% endblock %}

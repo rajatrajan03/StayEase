@@ -1,9 +1,11 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><h1>{{ property.name }}</h1><p class="mut">{% if property.city %}📍 {{ property.city }}{% if property.state %}, {{ property.state }}{% endif %}{% endif %}</p></div><a class="btn" href="{% url 'add_room' property.id %}">+ Add room</a></div>
+<div class="hero-card"><div><span class="eyebrow">Property</span><h1>{{ property.name }}</h1><p>📍 {{ property.landmark|default_if_none:"" }}{% if property.landmark and property.city %}, {% endif %}{{ property.city|default_if_none:"" }}</p></div>
+<div class="acts"><a class="btn" href="{% url 'add_room' property.id %}">+ Add room</a><a class="btn ghost" href="{% url 'edit_property' property.id %}">Edit property</a></div></div>
 {% if rooms %}<div class="grid stagger">{% for room in rooms %}<div class="pc"><div class="img">🛏️{% if room.image %}<img src="{{ room.image.url }}" alt="" onerror="this.remove()">{% endif %}
 {% if room.available_seats > 0 %}<span class="badge confirmed">{{ room.available_seats }} seat{{ room.available_seats|pluralize }} free</span>{% else %}<span class="badge full">Full</span>{% endif %}</div>
 <div class="body"><h3>Room {{ room.room_number }}</h3><span class="price">₹{{ room.rent|floatformat:"0g" }} <small>/ month</small></span>
+<div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">🍛 Food included</span>{% endif %}</div>
 <div><div class="seats"><i style="width:{% widthratio room.confirmed room.capacity 100 %}%"></i></div><small class="mut">{{ room.confirmed }} of {{ room.capacity }} seats taken</small></div>
 <div class="acts"><a class="btn sm ghost" href="{% url 'edit_room' room.id %}">Edit</a>
 <form method="POST" action="{% url 'delete_room' room.id %}" onsubmit="return confirm('Delete this room and its bookings?')">{% csrf_token %}<button class="btn sm bad">Delete</button></form></div></div></div>{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">🛏️</div>No rooms in this property yet.<br><a class="btn" href="{% url 'add_room' property.id %}">Add a room</a></div>{% endif %}

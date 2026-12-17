@@ -1,21 +1,23 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><h1>Bookings</h1><p class="mut">Approve or decline requests for your rooms.</p></div></div>
+<div class="head"><div><span class="eyebrow">Bookings</span><h1>Requests for your rooms</h1></div></div>
 <div class="stats stagger">
 <div class="stat"><b>{{ total_bookings }}</b><span>All requests</span></div>
 <div class="stat"><b>{{ pending_count }}</b><span>Waiting for you</span></div>
 <div class="stat"><b>{{ confirmed_count }}</b><span>Confirmed</span></div>
 <div class="stat"><b>₹{{ total_earnings }}</b><span>Monthly rent</span></div></div>
-<div class="card up d2">{% if bookings %}<div class="tbl"><table><thead><tr><th>Room</th><th>Tenant</th><th>Seats</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>
-{% for booking in bookings %}<tr><td><b>{{ booking.room.room_number }}</b><br><small class="mut">{{ booking.room.property.name }}<br>{{ booking.move_in_date|date:"d M Y" }}</small></td><td>{{ booking.tenant.first_name }}<br><small class="mut">{{ booking.tenant.email }}</small></td>
-<td>{% if booking.room_available > 0 %}{{ booking.room_available }} of {{ booking.room.capacity }} left{% else %}<span class="badge full">Full</span>{% endif %}</td>
-<td>₹{{ booking.total_amount }}<br><small class="mut">₹{{ booking.rent_amount }} rent + ₹{{ booking.security_amount }} deposit</small></td>
-<td><span class="badge {{ booking.status }}">{{ booking.status|title }}</span></td>
-<td><div class="acts">{% if booking.status == "pending" %}
-<form method="POST" action="{% url 'update_booking_status' booking.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok" {% if booking.room_available < 1 %}disabled{% endif %}>Approve</button></form>
-<form method="POST" action="{% url 'update_booking_status' booking.id 'cancelled' %}">{% csrf_token %}<button class="btn sm bad">Decline</button></form>
-{% elif booking.status == "confirmed" %}
-<form method="POST" action="{% url 'update_booking_status' booking.id 'cancelled' %}" onsubmit="return confirm('Cancel this confirmed booking?')">{% csrf_token %}<button class="btn sm bad">Cancel</button></form>
-{% else %}<span class="mut">Closed</span>{% endif %}</div></td></tr>{% endfor %}
-</tbody></table></div>{% else %}<div class="empty"><div class="ico">📭</div>No booking requests yet.</div>{% endif %}</div>
+{% if bookings %}<div class="tabs" id="tabs"><button class="on" data-f="">All</button><button data-f="pending">Pending</button><button data-f="confirmed">Confirmed</button><button data-f="cancelled">Cancelled</button></div>
+<div class="bk">{% for b in bookings %}
+<div class="row" data-s="{{ b.status }}"><span class="pip">{{ b.tenant.first_name|default:"T"|first|upper }}</span>
+<div><b>{{ b.tenant.first_name|default:b.tenant.email }}</b> <span class="badge {{ b.status }}">{{ b.status|title }}</span>
+<div class="meta"><span>🏢 {{ b.room.property.name }}, Room {{ b.room.room_number }}</span><span>📅 {{ b.move_in_date|date:"d M Y" }}</span><span>💰 ₹{{ b.total_amount }}</span><span>🛏️ {% if b.room_available > 0 %}{{ b.room_available }} of {{ b.room.capacity }} seats left{% else %}Room is full{% endif %}</span></div></div>
+<div class="end"><a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Details</a>
+{% if b.status == "pending" %}
+<form method="POST" action="{% url 'update_booking_status' b.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok" {% if b.room_available < 1 %}disabled{% endif %}>Approve</button></form>
+<form method="POST" action="{% url 'update_booking_status' b.id 'cancelled' %}">{% csrf_token %}<button class="btn sm bad">Decline</button></form>
+{% elif b.status == "confirmed" %}
+<form method="POST" action="{% url 'update_booking_status' b.id 'cancelled' %}" onsubmit="return confirm('Cancel this confirmed booking?')">{% csrf_token %}<button class="btn sm bad">Cancel</button></form>
+{% endif %}</div></div>{% endfor %}</div>
+<script>document.getElementById('tabs').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;this.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)});document.querySelectorAll('.bk .row').forEach(function(r){r.style.display=(!t.dataset.f||r.dataset.s===t.dataset.f)?'':'none'})});</script>
+{% else %}<div class="card empty"><div class="ico">📭</div>No booking requests yet.</div>{% endif %}
 {% endblock %}

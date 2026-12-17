@@ -1,27 +1,38 @@
 {% load static %}<!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>StayEase</title>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
 </head><body><div class="app">
 <aside class="sb"><a class="logo" href="/"><i>S</i><span>StayEase</span></a>
-<a class="nav {% if request.path == '/dashboard/' %}on{% endif %}" href="{% url 'dashboard' %}">🏠 Overview</a>
+<a class="nav {% if request.path == '/dashboard/' %}on{% endif %}" href="{% url 'dashboard' %}"><i>🏠</i> Overview</a>
 {% if request.user.userprofile.role == "owner" %}
-<a class="nav {% if '/properties/' in request.path %}on{% endif %}" href="{% url 'property_list' %}">🏢 Properties</a>
-<a class="nav {% if '/bookings/' in request.path %}on{% endif %}" href="{% url 'booking_list' %}">📋 Bookings</a>
+<a class="nav {% if '/properties/' in request.path %}on{% endif %}" href="{% url 'property_list' %}"><i>🏢</i> Properties</a>
+<a class="nav {% if '/bookings/' in request.path %}on{% endif %}" href="{% url 'booking_list' %}"><i>📋</i> Bookings</a>
 {% else %}
-<a class="nav {% if '/properties/' in request.path %}on{% endif %}" href="{% url 'tenant_property_list' %}">🔎 Browse rooms</a>
+<a class="nav {% if '/properties/' in request.path or '/bookings/' in request.path %}on{% endif %}" href="{% url 'tenant_property_list' %}"><i>🔎</i> Browse rooms</a>
 {% endif %}
-<a class="nav {% if '/profile/' in request.path %}on{% endif %}" href="{% url 'profile' %}">👤 Profile</a>
-<a class="nav {% if '/settings/' in request.path %}on{% endif %}" href="{% url 'settings' %}">⚙️ Settings</a>
+<a class="nav {% if '/profile/' in request.path %}on{% endif %}" href="{% url 'profile' %}"><i>👤</i> Profile</a>
+<a class="nav {% if '/settings/' in request.path %}on{% endif %}" href="{% url 'settings' %}"><i>⚙️</i> Settings</a>
 <a class="nav out" href="{% url 'logout' %}">↩ Log out</a></aside>
 <main class="wrap"><div class="bar"><span class="badge">{% if request.user.userprofile.role == "owner" %}Owner panel{% else %}Tenant panel{% endif %}</span><div class="r">
 <details class="pop" id="notif"><summary><span class="bell">🔔{% if unread_count > 0 %}<b>{{ unread_count }}</b>{% endif %}</span></summary>
 <div class="menu">{% for notif in notifications %}<div>{{ notif.message }}<br><small class="mut">{{ notif.created_at|timesince }} ago</small></div>{% empty %}<div class="mut">No notifications yet</div>{% endfor %}</div></details>
-<a href="{% url 'profile' %}">{% if request.user.userprofile.profile_image %}<img class="av" src="{{ request.user.userprofile.profile_image.url }}" alt="">{% else %}<span class="av">{{ request.user.first_name|default:request.user.username|first|upper }}</span>{% endif %}</a>
+<details class="pop"><summary>{% if request.user.userprofile.profile_image %}<img class="av" src="{{ request.user.userprofile.profile_image.url }}" alt="">{% else %}<span class="av">{{ request.user.first_name|default:request.user.username|first|upper }}</span>{% endif %}</summary>
+<div class="menu" style="width:210px"><a href="{% url 'profile' %}">👤 Profile</a><a href="{% url 'settings' %}">⚙️ Settings</a><a href="{% url 'logout' %}">↩ Log out</a></div></details>
 </div></div>
 {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block dashboard_content %}{% endblock %}
 </main></div>
+<nav class="tabbar"><a class="tb {% if request.path == '/dashboard/' %}on{% endif %}" href="{% url 'dashboard' %}"><i>🏠</i> Home</a>
+{% if request.user.userprofile.role == "owner" %}
+<a class="tb {% if '/properties/' in request.path %}on{% endif %}" href="{% url 'property_list' %}"><i>🏢</i> Stays</a>
+<a class="tb {% if '/bookings/' in request.path %}on{% endif %}" href="{% url 'booking_list' %}"><i>📋</i> Bookings</a>
+{% else %}
+<a class="tb {% if '/properties/' in request.path or '/bookings/' in request.path %}on{% endif %}" href="{% url 'tenant_property_list' %}"><i>🔎</i> Browse</a>
+{% endif %}
+<a class="tb {% if '/profile/' in request.path %}on{% endif %}" href="{% url 'profile' %}"><i>👤</i> Profile</a>
+<a class="tb {% if '/settings/' in request.path %}on{% endif %}" href="{% url 'settings' %}"><i>⚙️</i> Settings</a></nav>
 <script>document.getElementById('notif').addEventListener('toggle',function(){if(this.open){fetch('/notifications/read/');var b=this.querySelector('b');if(b)b.remove()}});</script>
 </body></html>

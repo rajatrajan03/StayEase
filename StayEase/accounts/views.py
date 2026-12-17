@@ -157,6 +157,17 @@ def dashboard(request):
         ).aggregate(total=Sum("rent_amount"))["total"] or 0
 
         recent_bookings = bookings.order_by("-created_at")[:5]
+        owner_rooms = Room.objects.filter(property__owner=request.user)
+        seats_total = owner_rooms.aggregate(t=Sum("capacity"))["t"] or 0
+        seats_taken = bookings.filter(status="confirmed").count()
+        occupancy = min(round(seats_taken * 100 / seats_total), 100) if seats_total else 0
+        pending_list = (bookings.filter(status="pending")
+                        .select_related("room__property", "tenant").order_by("-created_at")[:4])
+        property_rows = []
+        for prop in properties.filter(is_active=True).annotate(seats=Sum("rooms__capacity"))[:6]:
+            taken = bookings.filter(status="confirmed", room__property=prop).count()
+            property_rows.append({"name": prop.name, "id": prop.id, "taken": taken, "seats": prop.seats or 0,
+                                  "pct": round(taken * 100 / prop.seats) if prop.seats else 0})
 
         return render(request, "dashboard/owner_dashboard.html", {
             "total_properties": total_properties,
@@ -166,6 +177,12 @@ def dashboard(request):
             "recent_bookings": recent_bookings,
             "active_listings": properties.filter(is_active=True).count(),
             "pending_count": pending_count,
+            "seats_total": seats_total,
+            "seats_taken": seats_taken,
+            "seats_free": max(seats_total - seats_taken, 0),
+            "occupancy": occupancy,
+            "pending_list": pending_list,
+            "property_rows": property_rows,
             "active_page": "overview"
         })
 
@@ -177,7 +194,11 @@ def dashboard(request):
             total=Sum("total_amount")
         )["total"] or 0
 
+        bookings = bookings.select_related("room__property").order_by("-created_at")
+        current = bookings.filter(status="confirmed").first()
         context = {
+            "current": current,
+            "pending_total": bookings.filter(status="pending").count(),
             "bookings": bookings,
             "total_bookings": bookings.count(),
             "confirmed_bookings": bookings.filter(status="confirmed").count(),

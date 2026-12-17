@@ -254,33 +254,20 @@ def room_detail(request, pk):
 # Edit_Room
 @owner_required
 def edit_room(request, room_id):
-    
-    # Only property owner can edit
-    room = get_object_or_404(
-        Room,
-        id=room_id,
-        property__owner=request.user
-    )
-
-    if request.method == "POST":
-        form = RoomForm(request.POST, request.FILES, instance=room)
-        form.fields["is_available"].disabled = True
-        if not form.is_valid():
-            messages.error(request, "Please check the room number, rent and capacity.")
-            return redirect("edit_room", room_id=room.id)
-        taken = Booking.objects.filter(room=room, status="confirmed").count()
+    room = get_object_or_404(Room, id=room_id, property__owner=request.user)
+    form = RoomForm(request.POST or None, request.FILES or None, instance=room)
+    form.fields["is_available"].disabled = True
+    if request.method == "POST" and form.is_valid():
+        taken = Booking.objects.filter(room_id=room.id, status="confirmed").count()
         if form.cleaned_data["capacity"] < taken:
-            messages.error(request, f"{taken} bookings are already confirmed, so capacity cannot be lower.")
-            return redirect("edit_room", room_id=room.id)
-        room = form.save(commit=False)
-        room.is_available = taken < room.capacity
-        room.save()
-        messages.success(request, "Room updated successfully!")
-        return redirect("property_detail", pk=room.property.id)
-
-    return render(request, "properties/edit_room.html", {
-        "room": room
-    })
+            form.add_error("capacity", f"{taken} tenants are already confirmed, so seats cannot go lower.")
+        else:
+            room = form.save(commit=False)
+            room.is_available = taken < room.capacity
+            room.save()
+            messages.success(request, "Room updated.")
+            return redirect("property_detail", pk=room.property_id)
+    return render(request, "properties/edit_room.html", {"room": room, "form": form, "property": room.property})
 
 # Delete_Room
 @owner_required

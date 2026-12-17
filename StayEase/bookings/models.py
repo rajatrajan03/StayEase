@@ -48,3 +48,28 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.tenant.username} - Room {self.room.room_number}"
+
+class BookingDetail(models.Model):
+    """What the tenant tells us: first with the request, then again after approval."""
+    OCCUPATIONS = [("student", "Student"), ("working", "Working professional"), ("other", "Other")]
+    FOOD = [("veg", "Vegetarian"), ("nonveg", "Non-vegetarian"), ("none", "I will arrange my own")]
+    ID_TYPES = [("aadhaar", "Aadhaar"), ("college", "College ID"), ("company", "Company ID"), ("passport", "Passport"), ("license", "Driving licence")]
+
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="detail")
+    # asked with the request
+    phone = models.CharField(max_length=15)
+    occupation = models.CharField(max_length=10, choices=OCCUPATIONS)
+    organisation = models.CharField(max_length=150)
+    stay_months = models.PositiveSmallIntegerField(default=6)
+    emergency_name = models.CharField(max_length=100)
+    emergency_phone = models.CharField(max_length=15)
+    message = models.TextField(blank=True)
+    # asked only after the owner approves
+    permanent_address = models.TextField(blank=True)
+    id_type = models.CharField(max_length=10, choices=ID_TYPES, blank=True)
+    food_pref = models.CharField(max_length=10, choices=FOOD, blank=True)
+    arrival_time = models.TimeField(null=True, blank=True)
+    movein_done_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Details for booking {self.booking_id}"

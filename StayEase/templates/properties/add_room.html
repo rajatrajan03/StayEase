@@ -1,10 +1,13 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><h1>Add a room</h1><p class="mut">{{ property.name }}</p></div></div>
-<form class="card form up d1" method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
-<label class="field"><span>Room number</span>{{ form.room_number }}{{ form.room_number.errors }}</label>
-<div class="two"><label class="field"><span>Rent per month (₹)</span>{{ form.rent }}{{ form.rent.errors }}</label><label class="field"><span>Seats in the room</span>{{ form.capacity }}{{ form.capacity.errors }}</label></div>
-<label class="field"><span>Photo</span>{{ form.image }}{{ form.image.errors }}</label>
-<label class="check">{{ form.is_available }}<span>Open for booking requests</span></label>
-<div class="acts"><button class="btn">Add room</button><a class="btn ghost" href="{% url 'property_list' %}">Cancel</a></div></form>
+<div class="head"><div><span class="eyebrow">{{ property.name }}</span><h1>Add a room</h1></div></div><div class="form" style="max-width:780px"><form method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+<div class="fs"><h3><i>1</i>Basics</h3><p class="mut">What tenants see first on the card.</p>
+<div class="two"><label class="field"><span>Room number</span>{{ form.room_number }}<span class="err">{{ form.room_number.errors }}</span></label><label class="field"><span>Room type</span>{{ form.room_type }}<span class="err">{{ form.room_type.errors }}</span></label><label class="field"><span>Rent per month (₹)</span>{{ form.rent }}<span class="err">{{ form.rent.errors }}</span></label><label class="field"><span>Seats in the room</span>{{ form.capacity }}<span class="err">{{ form.capacity.errors }}</span></label></div><label class="field"><span>Who can stay?</span>{{ form.gender }}<span class="err">{{ form.gender.errors }}</span></label></div>
+<div class="fs"><h3><i>2</i>What is included</h3><p class="mut">Tap everything this room has.</p>
+<div class="picks">{{ form.amenity_choices }}</div>
+<div class="picks" style="margin-top:14px"><label>{{ form.food_included }} 🍛 Food is included in the rent</label></div></div>
+<div class="fs"><h3><i>3</i>Photo and description</h3><p class="mut">Rooms with a photo get many more requests.</p>
+<label class="field"><span>Description</span>{{ form.description }}<span class="err">{{ form.description.errors }}</span></label><label class="field"><span>Photo</span>{{ form.image }}<span class="err">{{ form.image.errors }}</span></label>
+<label class="check">{{ form.is_available }}<span>Open for booking requests right away</span></label>
+<div class="navrow"><a class="btn ghost" href="{% url 'property_detail' property.id %}">Cancel</a><button class="btn">Add room</button></div></div></form></div>
 {% endblock %}

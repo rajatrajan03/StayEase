@@ -1,14 +1,32 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><h1>Hi {{ request.user.first_name }} 👋</h1><p class="mut">Here is how your properties are doing.</p></div>
-<div class="acts"><a class="btn ghost" href="{% url 'booking_list' %}">Requests{% if pending_count %} ({{ pending_count }}){% endif %}</a><a class="btn" href="{% url 'add_property' %}">+ Add property</a></div></div>
+<div class="hero-card"><div><span class="eyebrow">{% now "l, d F" %}</span><h1>Good to see you, {{ request.user.first_name }}</h1>
+<p>{% if pending_count %}{{ pending_count }} request{{ pending_count|pluralize }} waiting for your decision.{% else %}You are all caught up.{% endif %}</p></div>
+<div class="acts"><a class="btn" href="{% url 'add_property' %}">+ Add property</a><a class="btn ghost" href="{% url 'booking_list' %}">All bookings</a></div></div>
 <div class="stats stagger">
 <div class="stat"><div class="ico">🏢</div><b>{{ total_properties }}</b><span>Properties, {{ active_listings }} live</span></div>
-<div class="stat"><div class="ico">📋</div><b>{{ total_bookings }}</b><span>Booking requests, {{ pending_count }} pending</span></div>
-<div class="stat"><div class="ico">📈</div><b>₹{{ monthly_revenue }}</b><span>Rent confirmed this month</span></div>
-<div class="stat"><div class="ico">💰</div><b>₹{{ total_earnings }}</b><span>Monthly rent from confirmed tenants</span></div></div>
-<div class="card up d2"><h2>Recent requests</h2>
-{% if recent_bookings %}<div class="tbl"><table><thead><tr><th>Tenant</th><th>Room</th><th>Move in</th><th>Rent</th><th>Status</th></tr></thead><tbody>
-{% for booking in recent_bookings %}<tr><td>{{ booking.tenant.first_name|default:booking.tenant.email }}</td><td>{{ booking.room.property.name }}, Room {{ booking.room.room_number }}</td><td>{{ booking.move_in_date|date:"d M Y" }}</td><td>₹{{ booking.rent_amount }}</td><td><span class="badge {{ booking.status }}">{{ booking.status|title }}</span></td></tr>{% endfor %}
-</tbody></table></div>{% else %}<div class="empty"><div class="ico">📭</div>No booking requests yet.</div>{% endif %}</div>
+<div class="stat"><div class="ico">📋</div><b>{{ total_bookings }}</b><span>Requests so far</span></div>
+<div class="stat"><div class="ico">📈</div><b>₹{{ monthly_revenue }}</b><span>Confirmed this month</span></div>
+<div class="stat"><div class="ico">💰</div><b>₹{{ total_earnings }}</b><span>Monthly rent roll</span></div></div>
+<div class="cols"><div>
+<div class="card up d1"><h2>Needs your decision<span class="count">{{ pending_count }}</span></h2>
+{% if pending_list %}<div class="list">{% for b in pending_list %}
+<div class="item"><span class="pip">{{ b.tenant.first_name|default:"T"|first|upper }}</span>
+<div class="t"><b>{{ b.tenant.first_name|default:b.tenant.email }}</b><small>{{ b.room.property.name }}, Room {{ b.room.room_number }}. Move in {{ b.move_in_date|date:"d M" }}</small></div>
+<a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Details</a>
+<form method="POST" action="{% url 'update_booking_status' b.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok">Approve</button></form></div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">☕</div>No pending requests right now.</div>{% endif %}</div>
+<div class="card up d2"><h2>Recent activity</h2>
+{% if recent_bookings %}<div class="list">{% for b in recent_bookings %}
+<a class="item" href="{% url 'booking_detail' b.id %}"><span class="pip">{{ b.room.room_number|slice:":2" }}</span>
+<div class="t"><b>{{ b.room.property.name }}</b><small>{{ b.tenant.first_name|default:b.tenant.email }}, ₹{{ b.rent_amount }} a month</small></div><span class="badge {{ b.status }}">{{ b.status|title }}</span></a>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">📭</div>Nothing yet.</div>{% endif %}</div>
+</div><div>
+<div class="card up d2"><h2>Occupancy</h2>
+<div class="ring" style="--p:{{ occupancy }}"><div><b>{{ occupancy }}%</b><span>seats filled</span></div></div>
+<div class="legend"><span><b>{{ seats_taken }}</b> taken</span><span><b>{{ seats_free }}</b> free</span><span><b>{{ seats_total }}</b> total</span></div></div>
+<div class="card up d3"><h2>By property</h2>
+{% for p in property_rows %}<a class="prow" style="display:block" href="{% url 'property_detail' p.id %}"><div class="l"><b>{{ p.name }}</b><span>{{ p.taken }}/{{ p.seats }} seats</span></div><div class="seats"><i style="width:{{ p.pct }}%"></i></div></a>
+{% empty %}<div class="empty">Add a property to see it here.</div>{% endfor %}</div>
+</div></div>
 {% endblock %}

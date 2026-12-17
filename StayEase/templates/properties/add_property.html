@@ -1,12 +1,12 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><h1>{% if form.instance.pk %}Edit property{% else %}Add a property{% endif %}</h1></div>
-<form class="card form up d1" method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
-<label class="field"><span>Property name</span>{{ form.name }}{{ form.name.errors }}</label>
-<label class="field"><span>Description</span>{{ form.description }}{{ form.description.errors }}</label>
-<label class="field"><span>Address</span>{{ form.address }}{{ form.address.errors }}</label>
-<div class="two"><label class="field"><span>City</span>{{ form.city }}{{ form.city.errors }}</label><label class="field"><span>State</span>{{ form.state }}{{ form.state.errors }}</label>
-<label class="field"><span>Pincode</span>{{ form.pincode }}{{ form.pincode.errors }}</label><label class="field"><span>Landmark</span>{{ form.landmark }}{{ form.landmark.errors }}</label>
-<label class="field"><span>Front photo</span>{{ form.main_image }}{{ form.main_image.errors }}</label><label class="field"><span>Back photo</span>{{ form.back_image }}{{ form.back_image.errors }}</label></div>
-<div class="acts"><button class="btn">Save property</button><a class="btn ghost" href="{% url 'property_list' %}">Cancel</a></div></form>
+<div class="head"><div><span class="eyebrow">Listing</span><h1>{% if form.instance.pk %}Edit property{% else %}Add a property{% endif %}</h1></div></div>
+<form class="form" style="max-width:780px" method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+<div class="fs"><h3><i>1</i>About the place</h3><p class="mut">Give it a name people will remember.</p>
+<label class="field"><span>Property name</span>{{ form.name }}<span class="err">{{ form.name.errors }}</span></label><label class="field"><span>Description</span>{{ form.description }}<span class="err">{{ form.description.errors }}</span></label></div>
+<div class="fs"><h3><i>2</i>Where it is</h3><p class="mut">Tenants search by city and area.</p>
+<label class="field"><span>Address</span>{{ form.address }}<span class="err">{{ form.address.errors }}</span></label><div class="two"><label class="field"><span>City</span>{{ form.city }}<span class="err">{{ form.city.errors }}</span></label><label class="field"><span>State</span>{{ form.state }}<span class="err">{{ form.state.errors }}</span></label><label class="field"><span>Pincode</span>{{ form.pincode }}<span class="err">{{ form.pincode.errors }}</span></label><label class="field"><span>Area or landmark</span>{{ form.landmark }}<span class="err">{{ form.landmark.errors }}</span></label></div></div>
+<div class="fs"><h3><i>3</i>Photos</h3><p class="mut">A front photo becomes the cover of your listing.</p>
+<div class="two"><label class="field"><span>Front photo</span>{{ form.main_image }}<span class="err">{{ form.main_image.errors }}</span></label><label class="field"><span>Another photo</span>{{ form.back_image }}<span class="err">{{ form.back_image.errors }}</span></label></div>
+<div class="navrow"><a class="btn ghost" href="{% url 'property_list' %}">Cancel</a><button class="btn">Save property</button></div></div></form>
 {% endblock %}

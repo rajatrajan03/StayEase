@@ -1,0 +1,14 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Approved</span><h1>Get ready to move in</h1></div></div>
+<div class="formwrap"><form method="POST">{% csrf_token %}
+<div class="fs"><h3><i>1</i>Your details</h3><p class="mut">Needed for the owner's tenant register.</p>
+<label class="field"><span>Permanent address</span>{{ form.permanent_address }}<span class="err">{{ form.permanent_address.errors }}</span></label><label class="field"><span>Which ID will you show at move in?</span>{{ form.id_type }}<span class="err">{{ form.id_type.errors }}</span></label>
+<div class="note">🔒 We never ask for your ID number here. Just show the ID to the owner in person.</div></div>
+<div class="fs"><h3><i>2</i>Your first day</h3><p class="mut">So the owner can be ready for you.</p>
+<div class="two"><label class="field"><span>Food preference</span>{{ form.food_pref }}<span class="err">{{ form.food_pref.errors }}</span></label><label class="field"><span>Around what time will you arrive?</span>{{ form.arrival_time }}<span class="err">{{ form.arrival_time.errors }}</span></label></div>
+<div class="navrow"><a class="btn ghost" href="{% url 'booking_detail' booking.id %}">Later</a><button class="btn">Submit</button></div></div>
+</form>
+<aside class="card summary up d2"><h3>{{ booking.room.property.name }}</h3><p class="mut">Room {{ booking.room.room_number }}</p>
+<div style="margin-top:10px"><div class="kv"><span>Move in</span><b>{{ booking.move_in_date|date:"d M Y" }}</b></div><div class="kv"><span>Due at move in</span><b>₹{{ booking.total_amount }}</b></div></div></aside></div>
+{% endblock %}
