@@ -9,7 +9,10 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.http import JsonResponse
-from datetime import date
+from datetime import date, timedelta
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.urls import reverse
 from .models import UserProfile, PasswordResetToken, Notification
 from bookings.models import Booking
 from properties.models import Property, Room
@@ -28,6 +31,13 @@ def signup(request):
         email = (request.POST.get("email") or "").strip().lower()
         password = request.POST.get("password")
         role = request.POST.get("role") or "tenant"
+        if role not in ("owner", "tenant"):
+            role = "tenant"
+        try:
+            validate_password(password or "")
+        except ValidationError as e:
+            messages.error(request, " ".join(e.messages))
+            return render(request, "accounts/signup.html")
 
         if User.objects.filter(email__iexact=email).exists():
             messages.error(request, "Email already exists")
@@ -95,7 +105,7 @@ def login_view(request):
 @login_required(login_url="login")
 def dashboard(request):
 
-    profile = request.user.userprofile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     if profile.role == "owner":
 
         properties = Property.objects.filter(owner=request.user)
@@ -114,6 +124,7 @@ def dashboard(request):
         current_month = now().month
         monthly_revenue = bookings.filter(
             created_at__month=current_month,
+            created_at__year=now().year,
             status="confirmed"
         ).aggregate(total=Sum("rent_amount"))["total"] or 0
 
@@ -135,7 +146,7 @@ def dashboard(request):
         bookings = Booking.objects.filter(tenant=request.user)
 
         total_earnings = bookings.filter(status="confirmed").aggregate(
-            total=Sum("rent_amount")
+            total=Sum("total_amount")
         )["total"] or 0
 
         context = {
@@ -149,53 +160,44 @@ def dashboard(request):
 
 def forgot_password(request):
     if request.method == "POST":
-        email = request.POST.get("email")
-
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
-            messages.error(request, "Email not found")
-            return render(request, "accounts/forgot_password.html")
-
-        PasswordResetToken.objects.filter(user=user).delete()
-        token_obj = PasswordResetToken.objects.create(user=user)
-
-        reset_link = f"http://127.0.0.1:8000/reset-password/{token_obj.token}/"
-
-        send_mail(
-            "Reset Your StayEase Password",
-            f"Click below link:\n{reset_link}",
-            settings.DEFAULT_FROM_EMAIL,
-            [email],
-            fail_silently=True,
-        )
-
-        messages.success(request, "Reset link sent to your email")
-        return render(request, "accounts/forgot_password.html")
-
+        email = (request.POST.get("email") or "").strip()
+        user = User.objects.filter(email__iexact=email).first() if email else None
+        if user:
+            PasswordResetToken.objects.filter(user=user).delete()
+            token_obj = PasswordResetToken.objects.create(user=user)
+            reset_link = request.build_absolute_uri(reverse("reset_password", args=[token_obj.token]))
+            send_mail(
+                "Reset Your StayEase Password",
+                f"Click the link below to reset your password. It works for 1 hour.\n{reset_link}",
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=True,
+            )
+        # Same answer either way, so nobody can test which emails have accounts.
+        messages.success(request, "If that email is registered, a reset link is on its way.")
     return render(request, "accounts/forgot_password.html")
 
 
 def reset_password(request, token):
-    try:
-        token_obj = PasswordResetToken.objects.get(token=token)
-    except PasswordResetToken.DoesNotExist:
-        return render(request, "accounts/reset_password.html", {"error": "Invalid or expired link"})
-
+    token_obj = PasswordResetToken.objects.filter(
+        token=token, created_at__gte=now() - timedelta(hours=1)
+    ).select_related("user").first()
+    if token_obj is None:
+        return render(request, "accounts/reset_password.html", {"error": "Invalid or expired link", "invalid": True})
     if request.method == "POST":
-        password = request.POST.get("password")
-        confirm_password = request.POST.get("confirm_password")
-
-        if password != confirm_password:
+        password = request.POST.get("password") or ""
+        if password != (request.POST.get("confirm_password") or ""):
             return render(request, "accounts/reset_password.html", {"error": "Passwords do not match"})
-
         user = token_obj.user
+        try:
+            validate_password(password, user)
+        except ValidationError as e:
+            return render(request, "accounts/reset_password.html", {"error": " ".join(e.messages)})
         user.password = make_password(password)
         user.save()
-
         token_obj.delete()
+        messages.success(request, "Password updated. Please log in.")
         return redirect("login")
-
     return render(request, "accounts/reset_password.html")
 
 def terms(request):
@@ -518,6 +520,12 @@ def edit_profile(request):
                 messages.error(request, "New passwords do not match.")
                 return redirect("settings")
 
+            try:
+                validate_password(new_password, request.user)
+            except ValidationError as e:
+                messages.error(request, " ".join(e.messages))
+                return redirect("settings")
+
             # Set new password
             request.user.set_password(new_password)
             request.user.save()
@@ -531,9 +539,21 @@ def edit_profile(request):
         # =============================
         # 🔹 Profile Info Update
         # =============================
-        request.user.first_name = request.POST.get("first_name")
-        request.user.last_name = request.POST.get("last_name")
-        request.user.email = request.POST.get("email")
+        email = (request.POST.get("email") or "").strip().lower()
+        if not email:
+            messages.error(request, "Email is required.")
+            return redirect("settings")
+        if User.objects.filter(email__iexact=email).exclude(pk=request.user.pk).exists():
+            messages.error(request, "That email is already used by another account.")
+            return redirect("settings")
+        if request.user.username.lower() == (request.user.email or "").lower():
+            if User.objects.filter(username__iexact=email).exclude(pk=request.user.pk).exists():
+                messages.error(request, "That email is already used by another account.")
+                return redirect("settings")
+            request.user.username = email
+        request.user.first_name = request.POST.get("first_name") or ""
+        request.user.last_name = request.POST.get("last_name") or ""
+        request.user.email = email
 
         profile.phone = request.POST.get("phone")
 
@@ -560,47 +580,6 @@ def logout_view(request):
     logout(request)
     return redirect("home")
 
-
-@login_required
-def book_room(request, room_id):
-
-    room = get_object_or_404(Room, id=room_id)
-
-    # Block only if already pending
-    pending_exists = Booking.objects.filter(
-        tenant=request.user,
-        room=room,
-        status="pending"
-    ).exists()
-
-    if pending_exists:
-        messages.warning(
-            request,
-            "You already have a pending request for this room."
-        )
-        return redirect("tenant_property_detail", pk=room.property.id)
-
-    # Allow booking even if previously confirmed or cancelled
-
-    booking = Booking.objects.create(
-        tenant=request.user,
-        room=room,
-        move_in_date=date.today(),
-        status="pending"
-    )
-
-    # 🔔 Notify Owner every time new booking request created
-    Notification.objects.create(
-        user=room.property.owner,
-        message=f"New booking request for Room {room.room_number} by {request.user.first_name}"
-    )
-
-    messages.success(
-        request,
-        "Booking request sent. Waiting for owner approval."
-    )
-
-    return redirect("tenant_property_detail", pk=room.property.id)
 
 @login_required
 def mark_notifications_read(request):

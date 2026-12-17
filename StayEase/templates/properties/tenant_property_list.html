@@ -1,59 +1,12 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-
-<div class="tenant-explore-wrapper">
-
-    <div class="tenant-explore-header">
-        <h1>Available Properties</h1>
-        <p>Explore active listings</p>
-    </div>
-
-    <div class="tenant-explore-grid">
-
-        {% for item in property_data %}
-        <div class="tenant-explore-card">
-
-            <div class="tenant-explore-content">
-                <h3 class="tenant-explore-title">
-                    {{ item.property.name }}
-                </h3>
-
-                <p class="tenant-explore-location">
-                    {{ item.property.city }}, {{ item.property.state }}
-                </p>
-
-                <p class="tenant-explore-rooms">
-                    <span class="owner-label">Owner:</span> 
-                    {{ item.property.owner.first_name }}
-                    {{ item.property.owner.last_name }}
-                </p>
-
-                <p class="tenant-explore-rooms">
-                    Total Rooms: {{ item.room_count }}
-                </p>
-
-                <p class="tenant-explore-price">
-                    {% if item.min_rent %}
-                        Starting from ₹ {{ item.min_rent }}
-                    {% else %}
-                        Rooms not added yet
-                    {% endif %}
-                </p>
-            </div>
-
-            <div class="tenant-explore-action">
-                <a href="{% url 'tenant_property_detail' item.property.id %}"
-                   class="tenant-explore-btn">
-                   View Rooms
-                </a>
-            </div>
-
-        </div>
-        {% empty %}
-            <p>No properties available.</p>
-        {% endfor %}
-
-    </div>
-
-</div>
+<div class="head"><div><h1>Browse rooms</h1><p class="mut">Pick a property to see its rooms and free seats.</p></div>
+<input id="find" placeholder="Search by name or city" style="max-width:300px"></div>
+{% if property_data %}<div class="grid">{% for item in property_data %}
+<a class="pc" data-s="{{ item.property.name|lower }} {{ item.property.city|default_if_none:''|lower }}" href="{% url 'tenant_property_detail' item.property.id %}"><div class="img">🏠{% if item.property.main_image %}<img src="{{ item.property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}</div>
+<div class="body"><div><h3>{{ item.property.name }}</h3><div class="mut">{% if item.property.city %}📍 {{ item.property.city }}{% if item.property.state %}, {{ item.property.state }}{% endif %}{% endif %}</div></div>
+<div>{% if item.min_rent %}<span class="price">₹{{ item.min_rent|floatformat:"0" }} <small>/ month onwards</small></span><br>{% endif %}<span class="mut">{{ item.room_count }} room{{ item.room_count|pluralize }}, listed by {{ item.property.owner.first_name }}</span></div></div></a>
+{% endfor %}</div>
+<script>document.getElementById('find').addEventListener('input',function(){var q=this.value.toLowerCase();document.querySelectorAll('.pc[data-s]').forEach(function(c){c.style.display=c.dataset.s.indexOf(q)>-1?'':'none'})});</script>
+{% else %}<div class="card empty"><div class="ico">🏠</div>No properties are listed yet. Check back soon.</div>{% endif %}
 {% endblock %}

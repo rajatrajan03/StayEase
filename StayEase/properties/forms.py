@@ -30,6 +30,18 @@ class PropertyForm(forms.ModelForm):
 
 
 class RoomForm(forms.ModelForm):
+    def clean_rent(self):
+        rent = self.cleaned_data["rent"]
+        if rent <= 0:
+            raise forms.ValidationError("Rent must be more than 0.")
+        return rent
+
+    def clean_capacity(self):
+        capacity = self.cleaned_data["capacity"]
+        if capacity < 1:
+            raise forms.ValidationError("Capacity must be at least 1.")
+        return capacity
+
     class Meta:
         model = Room
         fields = ["room_number", "rent", "capacity", "image", "is_available"]
@@ -38,8 +50,7 @@ class RoomForm(forms.ModelForm):
             "room_number": forms.TextInput(attrs={"class": "form-input"}),
             "rent": forms.NumberInput(attrs={
                 "class": "form-input",
-                "min": "500",
-                "step": "500",
+                "min": "1",
                 }),
             "capacity": forms.NumberInput(attrs={"class": "form-input"}),
             "image": forms.FileInput(attrs={"class": "custom-file-input"}),

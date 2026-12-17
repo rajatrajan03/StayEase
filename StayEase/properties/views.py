@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.db.models import Min
@@ -6,9 +7,11 @@ from .forms import PropertyForm, RoomForm
 from payments.models import PropertyPayment
 from bookings.models import Booking
 from django.contrib import messages
+from django.views.decorators.http import require_POST
+from accounts.decorators import owner_required
 
 # Property_List
-@login_required
+@owner_required
 def property_list(request):
     properties = Property.objects.filter(owner=request.user)
     property_data = []
@@ -33,7 +36,7 @@ def property_list(request):
     return render(request, "properties/property_list.html", context)
 
 # Add_Property
-@login_required
+@owner_required
 def add_property(request):
     if request.method == "POST":
         form = PropertyForm(request.POST, request.FILES)
@@ -52,7 +55,7 @@ def add_property(request):
 
 
 # Edit_Property
-@login_required
+@owner_required
 def edit_property(request, pk):
     property_obj = get_object_or_404(
         Property,
@@ -71,7 +74,8 @@ def edit_property(request, pk):
     return render(request, "properties/add_property.html", {"form": form})
 
 # Archive_Property
-@login_required
+@owner_required
+@require_POST
 def archive_property(request, pk):
     property_obj = get_object_or_404(
         Property,
@@ -86,7 +90,8 @@ def archive_property(request, pk):
 
 
 # Restore_Property
-@login_required
+@owner_required
+@require_POST
 def restore_property(request, pk):
     property_obj = get_object_or_404(
         Property,
@@ -94,15 +99,17 @@ def restore_property(request, pk):
         owner=request.user
     )
 
+    if not property_obj.is_paid_listing:
+        messages.info(request, "Complete the listing payment to publish this property.")
+        return redirect("property_payment", pk=property_obj.id)
     property_obj.is_active = True
-    property_obj.is_paid_listing = True  
     property_obj.save()
 
     return redirect("property_list")
 
 
 # Add_Room
-@login_required
+@owner_required
 def add_room(request, property_id):
     property_obj = get_object_or_404(
         Property,
@@ -126,7 +133,7 @@ def add_room(request, property_id):
     })
 
 # Property_Detail
-@login_required
+@owner_required
 def property_detail(request, pk):
     property_obj = get_object_or_404(
         Property,
@@ -152,11 +159,13 @@ def property_detail(request, pk):
     
 
 # Property_Payment
-@login_required
+@owner_required
 def property_payment(request, pk):
     property_obj = get_object_or_404(Property, pk=pk, owner=request.user)
 
     if request.method == "POST":
+        if property_obj.is_paid_listing:
+            return redirect("property_list")
         PropertyPayment.objects.create(
             owner=request.user,
             property=property_obj,
@@ -232,6 +241,9 @@ def tenant_property_detail(request, pk):
 @login_required
 def room_detail(request, pk):
     room = get_object_or_404(Room, pk=pk)
+    listed = room.property.is_active and room.property.is_paid_listing
+    if not listed and room.property.owner_id != request.user.id:
+        raise Http404
 
     confirmed_count = Booking.objects.filter(
         room=room,
@@ -246,7 +258,7 @@ def room_detail(request, pk):
     })
 
 # Edit_Room
-@login_required
+@owner_required
 def edit_room(request, room_id):
     
     # Only property owner can edit
@@ -257,16 +269,18 @@ def edit_room(request, room_id):
     )
 
     if request.method == "POST":
-        room.room_number = request.POST.get("room_number")
-        room.rent = request.POST.get("rent")
-        room.capacity = request.POST.get("capacity")
-        room.description = request.POST.get("description")
-
-        if request.FILES.get("image"):
-            room.image = request.FILES.get("image")
-
+        form = RoomForm(request.POST, request.FILES, instance=room)
+        form.fields["is_available"].disabled = True
+        if not form.is_valid():
+            messages.error(request, "Please check the room number, rent and capacity.")
+            return redirect("edit_room", room_id=room.id)
+        taken = Booking.objects.filter(room=room, status="confirmed").count()
+        if form.cleaned_data["capacity"] < taken:
+            messages.error(request, f"{taken} bookings are already confirmed, so capacity cannot be lower.")
+            return redirect("edit_room", room_id=room.id)
+        room = form.save(commit=False)
+        room.is_available = taken < room.capacity
         room.save()
-
         messages.success(request, "Room updated successfully!")
         return redirect("property_detail", pk=room.property.id)
 
@@ -275,7 +289,7 @@ def edit_room(request, room_id):
     })
 
 # Delete_Room
-@login_required
+@owner_required
 def delete_room(request, room_id):
     room = get_object_or_404(
         Room,

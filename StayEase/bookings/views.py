@@ -1,155 +1,90 @@
-from django.shortcuts import get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
-from accounts.models import Notification
-from django.shortcuts import render
-from properties.models import Room
-from django.db.models import Count
-from django.contrib import messages
-from django.db.models import Sum
-from .models import Booking
-from django.db import models
 from datetime import date
 
-# Booking_List
-@login_required
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.decorators import owner_required
+from accounts.models import Notification
+from properties.models import Room
+
+from .models import Booking
+
+
+@owner_required
 def booking_list(request):
-    bookings = Booking.objects.select_related("room", "tenant") \
-        .filter(room__property__owner=request.user)
-    total_earnings = bookings.filter(status="confirmed") \
-        .aggregate(total=Sum("rent_amount"))["total"] or 0 \
-        
+    bookings = (Booking.objects.select_related("room", "tenant")
+                .filter(room__property__owner=request.user).order_by("-created_at"))
+    confirmed = bookings.filter(status="confirmed")
+    taken = {}
+    for room_id in confirmed.values_list("room_id", flat=True):
+        taken[room_id] = taken.get(room_id, 0) + 1
+    rows = list(bookings)
+    for b in rows:
+        b.room_confirmed = taken.get(b.room_id, 0)
+        b.room_available = max(b.room.capacity - b.room_confirmed, 0)
+    return render(request, "bookings/booking_list.html", {
+        "bookings": rows,
+        "total_earnings": confirmed.aggregate(t=Sum("rent_amount"))["t"] or 0,
+        "total_bookings": len(rows),
+        "pending_count": bookings.filter(status="pending").count(),
+        "confirmed_count": confirmed.count(),
+    })
 
-    total_bookings = bookings.count()
-    pending_count = bookings.filter(status="pending").count()
-    confirmed_count = bookings.filter(status="confirmed").count()
 
-    # Seats calculation 
-    for booking in bookings:
-        confirmed = Booking.objects.filter(
-            room=booking.room,
-            status="confirmed"
-        ).count()
-
-        booking.room_confirmed = confirmed
-        booking.room_available = booking.room.capacity - confirmed
-
-    context = {
-        "bookings": bookings,
-        "total_earnings": total_earnings,
-        "total_bookings": total_bookings,
-        "pending_count": pending_count,
-        "confirmed_count": confirmed_count,
-    }
-    return render(request, "bookings/booking_list.html", context)
-
-# Create_Booking
-@login_required
-def create_booking(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
-    # Prevent booking if room not available
-    if not room.is_available:
-        return redirect("booking_list")
-
-    if request.method == "POST":
-        move_in_date = request.POST.get("move_in_date")
-
-        Booking.objects.create(
-            room=room,
-            tenant=request.user,
-            move_in_date=move_in_date
-        )
-
-        return redirect("booking_list")
-
-    return redirect("booking_list")
-
-# Update_Booking
-@login_required
+@owner_required
+@require_POST
 def update_booking_status(request, booking_id, status):
-    # Secure: only owner of property can update
-    booking = get_object_or_404(
-        Booking,
-        id=booking_id,
-        room__property__owner=request.user
-    )
-
-    room = booking.room
-
-    # Allow only valid statuses
-    allowed_status = ["confirmed", "cancelled", "pending"]
-    if status not in allowed_status:
+    if status not in ("confirmed", "cancelled"):
         return redirect("booking_list")
-
-    # Update booking status
-    booking.status = status
-    booking.save()
-
-    # Tenant Notification Logic
-    if status == "confirmed":
-        Notification.objects.create(
-            user=booking.tenant,
-            message=f"Your booking for Room {room.room_number} has been approved!"
-        )
-
-    elif status == "cancelled":
-        Notification.objects.create(
-            user=booking.tenant,
-            message=f"Your booking for Room {room.room_number} has been cancelled by owner."
-        )
-        
-    # Recalculate confirmed bookings for that room
-    confirmed_count = Booking.objects.filter(
-        room=room,
-        status__iexact="confirmed"
-    ).count()
-
-    # Apply capacity logic 
-    if confirmed_count >= room.capacity:
-        room.is_available = False
-    else:
-        room.is_available = True
-
-    room.save()
-
+    with transaction.atomic():
+        booking = get_object_or_404(Booking, id=booking_id, room__property__owner=request.user)
+        room = Room.objects.select_for_update().get(pk=booking.room_id)
+        booking.refresh_from_db()
+        if booking.status == status:
+            return redirect("booking_list")
+        if booking.status == "cancelled":
+            messages.error(request, "This request was already cancelled.")
+            return redirect("booking_list")
+        others = Booking.objects.filter(room=room, status="confirmed").exclude(pk=booking.pk).count()
+        if status == "confirmed" and others >= room.capacity:
+            messages.error(request, f"Room {room.room_number} is already full.")
+            return redirect("booking_list")
+        booking.status = status
+        booking.save()
+        confirmed = others + (1 if status == "confirmed" else 0)
+        room.is_available = confirmed < room.capacity
+        room.save(update_fields=["is_available"])
+        word = "approved" if status == "confirmed" else "cancelled by the owner"
+        Notification.objects.create(user=booking.tenant,
+                                    message=f"Your booking for Room {room.room_number} has been {word}.")
+    messages.success(request, "Booking updated.")
     return redirect("booking_list")
 
-# Book_Room
+
 @login_required
+@require_POST
 def book_room(request, room_id):
-    room = get_object_or_404(Room, id=room_id)
-
-    # Block only if already pending
-    pending_exists = Booking.objects.filter(
-        tenant=request.user,
-        room=room,
-        status="pending"
-    ).exists()
-
-    if pending_exists:
-        messages.warning(
-            request,
-            "You already have a pending request for this room."
-        )
-        return redirect("tenant_property_detail", pk=room.property.id)
-
-    # Allow booking even if previously confirmed or cancelled
-
-    booking = Booking.objects.create(
-        tenant=request.user,
-        room=room,
-        move_in_date=date.today(),
-        status="pending"
-    )
-
-    # Notify Owner every time new booking request created
-    Notification.objects.create(
-        user=room.property.owner,
-        message=f"New booking request for Room {room.room_number} by {request.user.first_name}"
-    )
-
-    messages.success(
-        request,
-        "Booking request sent. Waiting for owner approval."
-    )
-
-    return redirect("tenant_property_detail", pk=room.property.id)
+    room = get_object_or_404(Room, id=room_id, property__is_active=True, property__is_paid_listing=True)
+    back = redirect("tenant_property_detail", pk=room.property_id)
+    if room.property.owner_id == request.user.id:
+        messages.error(request, "You cannot book your own room.")
+        return redirect("dashboard")
+    with transaction.atomic():
+        room = Room.objects.select_for_update().get(pk=room.pk)
+        mine = Booking.objects.filter(tenant=request.user, room=room, status__in=["pending", "confirmed"])
+        if mine.exists():
+            messages.warning(request, "You already have a request or booking for this room.")
+            return back
+        taken = Booking.objects.filter(room=room, status="confirmed").count()
+        if not room.is_available or taken >= room.capacity:
+            messages.error(request, "This room is full right now.")
+            return back
+        Booking.objects.create(tenant=request.user, room=room, move_in_date=date.today(), status="pending")
+        Notification.objects.create(user=room.property.owner,
+            message=f"New booking request for Room {room.room_number} by {request.user.first_name}")
+    messages.success(request, "Booking request sent. Waiting for owner approval.")
+    return back

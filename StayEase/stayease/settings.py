@@ -4,6 +4,7 @@ Django settings for stayease project.
 
 from pathlib import Path
 import os
+import hashlib
 import shutil
 from dotenv import load_dotenv
 import dj_database_url
@@ -14,7 +15,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 # SECURITY
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-change-this-in-vercel")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if os.getenv("DATABASE_URL"):
+        # Derived from a value that only the server knows. Set SECRET_KEY to override.
+        SECRET_KEY = hashlib.sha256(("stayease:" + os.environ["DATABASE_URL"]).encode()).hexdigest()
+    elif os.getenv("VERCEL") == "1":
+        raise RuntimeError("Set SECRET_KEY in the environment")
+    else:
+        SECRET_KEY = "local-development-only"
 DEBUG = os.getenv("DEBUG") == "True"
 ALLOWED_HOSTS = [
     host.strip()
@@ -65,6 +74,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'stayease.middleware.DatabaseDownMiddleware',
 ]
 
 ROOT_URLCONF = 'stayease.urls'

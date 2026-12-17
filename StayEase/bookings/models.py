@@ -25,9 +25,11 @@ class Booking(models.Model):
     def save(self, *args, **kwargs):
 
         # Auto calculate amounts
-        self.rent_amount = self.room.rent
-        self.security_amount = self.room.rent
-        self.total_amount = self.rent_amount + self.security_amount
+        # Amounts are fixed when the request is made; a later rent change must not rewrite them.
+        if self._state.adding:
+            self.rent_amount = self.room.rent
+            self.security_amount = self.room.rent
+            self.total_amount = self.rent_amount + self.security_amount
 
         super().save(*args, **kwargs)
 

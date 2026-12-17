@@ -1,3 +1,5 @@
+from django.db import DatabaseError
+
 from .models import Notification
 
 def notification_data(request):
