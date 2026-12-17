@@ -1,0 +1,6 @@
+
+# never commit local data or build files
+*.sqlite3
+__pycache__/
+*.pyc
+.env
