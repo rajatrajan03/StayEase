@@ -73,3 +73,20 @@ class BookingDetail(models.Model):
 
     def __str__(self):
         return f"Details for booking {self.booking_id}"
+
+
+class ServiceRequest(models.Model):
+    CATEGORIES = [("electrical", "Electrical"), ("plumbing", "Plumbing"), ("wifi", "Wifi"), ("cleaning", "Cleaning"), ("food", "Food"), ("other", "Something else")]
+    PRIORITIES = [("normal", "Can wait a few days"), ("urgent", "Urgent")]
+    STATUSES = [("open", "Open"), ("progress", "In progress"), ("resolved", "Resolved")]
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="service_requests")
+    category = models.CharField(max_length=12, choices=CATEGORIES)
+    priority = models.CharField(max_length=8, choices=PRIORITIES, default="normal")
+    description = models.TextField(max_length=1000)
+    status = models.CharField(max_length=10, choices=STATUSES, default="open")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]

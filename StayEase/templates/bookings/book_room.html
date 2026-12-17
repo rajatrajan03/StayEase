@@ -11,7 +11,7 @@
 <div class="navrow"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button type="button" class="btn nojs-hide" data-go="1">Continue</button></div></div></section>
 <section class="step"><div class="fs"><h3><i>3</i>How can you be reached?</h3><p class="mut">Kept private. The owner sees these only after approving your request.</p>
 <label class="field"><span>Your phone number</span>{{ form.phone }}<span class="err">{{ form.phone.errors }}</span></label><div class="two"><label class="field"><span>Emergency contact name</span>{{ form.emergency_name }}<span class="err">{{ form.emergency_name.errors }}</span></label><label class="field"><span>Emergency contact number</span>{{ form.emergency_phone }}<span class="err">{{ form.emergency_phone.errors }}</span></label></div>
-<div class="note">🔒 No ID or address is needed yet. We ask for those only after the owner says yes.</div>
+<div class="note">{% icon "lock" %} No ID or address is needed yet. We ask for those only after the owner says yes.</div>
 <div class="navrow" style="margin-top:18px"><button type="button" class="btn ghost nojs-hide" data-go="-1">Back</button><button class="btn">Send request</button></div></div></section>
 </form>
 <aside class="card summary up d2">{% if room.image %}<img src="{{ room.image.url }}" alt="">{% endif %}

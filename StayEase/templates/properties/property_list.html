@@ -2,12 +2,12 @@
 {% block dashboard_content %}
 <div class="head"><div><h1>My properties</h1><p class="mut">Live listings are visible to tenants. Archived ones are hidden.</p></div><a class="btn" href="{% url 'add_property' %}">+ Add property</a></div>
 {% if property_data %}<div class="grid stagger">{% for item in property_data %}
-<div class="pc"><div class="img">🏢{% if item.property.main_image %}<img src="{{ item.property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}
+<div class="pc"><div class="img">{% icon "building" %}{% if item.property.main_image %}<img src="{{ item.property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}
 {% if item.property.is_active %}<span class="badge confirmed">Live</span>{% elif item.property.is_paid_listing %}<span class="badge pending">Archived</span>{% else %}<span class="badge pending">Payment pending</span>{% endif %}</div>
-<div class="body"><div><h3>{{ item.property.name }}</h3><div class="mut">{% if item.property.city %}📍 {{ item.property.city }}{% if item.property.state %}, {{ item.property.state }}{% endif %}{% endif %}</div></div>
+<div class="body"><div><h3>{{ item.property.name }}</h3><div class="mut">{% if item.property.city %}{% icon "pin" %} {{ item.property.city }}{% if item.property.state %}, {{ item.property.state }}{% endif %}{% endif %}</div></div>
 <div>{% if item.min_rent %}<span class="price">₹{{ item.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span><br>{% endif %}<span class="mut">{{ item.room_count }} room{{ item.room_count|pluralize }}</span></div>
 <div class="acts"><a class="btn sm" href="{% url 'property_detail' item.property.id %}">Rooms</a><a class="btn sm ghost" href="{% url 'add_room' item.property.id %}">+ Room</a><a class="btn sm ghost" href="{% url 'edit_property' item.property.id %}">Edit</a>
 {% if item.property.is_active %}<form method="POST" action="{% url 'archive_property' item.property.id %}">{% csrf_token %}<button class="btn sm bad">Archive</button></form>
 {% else %}<form method="POST" action="{% url 'restore_property' item.property.id %}">{% csrf_token %}<button class="btn sm ok">{% if item.property.is_paid_listing %}Restore{% else %}Pay and publish{% endif %}</button></form>{% endif %}</div></div></div>
-{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">🏢</div>You have not added a property yet.<br><a class="btn" href="{% url 'add_property' %}">Add your first property</a></div>{% endif %}
+{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">{% icon "building" %}</div>You have not added a property yet.<br><a class="btn" href="{% url 'add_property' %}">Add your first property</a></div>{% endif %}
 {% endblock %}

@@ -1,0 +1,10 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Shortlist</span><h1>Saved stays</h1></div></div>
+{% if properties %}<div class="grid stagger">{% for p in properties %}
+<div class="pc"><a class="img" href="{% url 'tenant_property_detail' p.id %}">{% icon "home" 44 %}{% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}</a>
+<form class="save" method="POST" action="{% url 'toggle_saved' p.id %}">{% csrf_token %}<button class="on" aria-label="Remove {{ p.name }}">{% icon "heart" %}</button></form>
+<a class="body" href="{% url 'tenant_property_detail' p.id %}"><div><h3>{{ p.name }}</h3><div class="mut loc">{% icon "pin" %} {{ p.city|default_if_none:"" }}</div></div>
+{% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</a></div>
+{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">{% icon "heart" %}</div>Nothing saved yet. Tap the heart on any stay to keep it here.<br><a class="btn" href="{% url 'tenant_property_list' %}">Browse stays</a></div>{% endif %}
+{% endblock %}

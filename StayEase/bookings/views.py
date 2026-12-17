@@ -13,8 +13,8 @@ from accounts.decorators import owner_required
 from accounts.models import Notification
 from properties.models import Room
 
-from .forms import MoveInForm, RequestForm
-from .models import Booking, BookingDetail
+from .forms import MoveInForm, RequestForm, ServiceRequestForm
+from .models import Booking, BookingDetail, ServiceRequest
 
 
 @owner_required
@@ -160,3 +160,42 @@ def withdraw_request(request, booking_id):
             message=f"{request.user.first_name} withdrew the request for Room {booking.room.room_number}.")
     messages.success(request, "Request withdrawn.")
     return redirect("dashboard")
+
+
+@login_required
+def maintenance(request):
+    profile = getattr(request.user, "userprofile", None)
+    is_owner = bool(profile and profile.role == "owner")
+    base = ServiceRequest.objects.select_related("booking__room__property", "booking__tenant")
+    form = None
+    if is_owner:
+        items = base.filter(booking__room__property__owner=request.user)
+    else:
+        items = base.filter(booking__tenant=request.user)
+        form = ServiceRequestForm(request.user, request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            item = form.save()
+            Notification.objects.create(user=item.booking.room.property.owner,
+                message=f"New {item.get_category_display().lower()} issue in Room {item.booking.room.room_number}.")
+            messages.success(request, "Sent to the owner.")
+            return redirect("maintenance")
+    items = list(items)
+    return render(request, "bookings/maintenance.html", {
+        "items": items, "form": form, "is_owner": is_owner,
+        "can_raise": bool(form and form.fields["booking"].queryset.exists()),
+        "open_count": sum(1 for i in items if i.status != "resolved"),
+    })
+
+
+@owner_required
+@require_POST
+def maintenance_status(request, request_id, status):
+    if status not in ("progress", "resolved"):
+        return redirect("maintenance")
+    item = get_object_or_404(ServiceRequest, id=request_id, booking__room__property__owner=request.user)
+    item.status = status
+    item.save()
+    Notification.objects.create(user=item.booking.tenant,
+        message=f"Your {item.get_category_display().lower()} issue is now {item.get_status_display().lower()}.")
+    messages.success(request, "Updated.")
+    return redirect("maintenance")

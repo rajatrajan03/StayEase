@@ -69,3 +69,21 @@ class RoomForm(forms.ModelForm):
         if commit:
             room.save()
         return room
+
+
+class BulkRoomForm(forms.Form):
+    first_floor = forms.IntegerField(min_value=0, max_value=60, initial=1)
+    floors = forms.IntegerField(min_value=1, max_value=30, initial=3)
+    rooms_per_floor = forms.IntegerField(min_value=1, max_value=60, initial=8)
+    rent = forms.DecimalField(min_value=1, max_digits=10, decimal_places=2, initial=7000)
+    capacity = forms.IntegerField(min_value=1, max_value=20, initial=2)
+    room_type = forms.ChoiceField(choices=Room.ROOM_TYPES)
+    gender = forms.ChoiceField(choices=Room.GENDERS)
+    food_included = forms.BooleanField(required=False)
+    amenity_choices = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple, choices=[(a, a) for a in Room.AMENITIES])
+
+    def clean(self):
+        data = super().clean()
+        if (data.get("floors") or 0) * (data.get("rooms_per_floor") or 0) > 300:
+            raise forms.ValidationError("That is more than 300 rooms in one go. Add them in smaller batches.")
+        return data

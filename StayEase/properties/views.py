@@ -3,8 +3,10 @@ from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Min, Q
-from .models import Property, Room
-from .forms import PropertyForm, RoomForm
+from .models import Property, Room, SavedProperty
+from django.core.paginator import Paginator
+from django.utils.http import url_has_allowed_host_and_scheme
+from .forms import BulkRoomForm, PropertyForm, RoomForm
 from payments.models import PropertyPayment
 from bookings.models import Booking
 from django.contrib import messages
@@ -187,19 +189,78 @@ def property_payment(request, pk):
 # Tenant_Property_List
 @login_required
 def tenant_property_list(request):
+    g = request.GET
+    q, max_rent, sort = g.get("q", "").strip(), g.get("max", "").strip(), g.get("sort", "")
+    room_type, gender, food = g.get("type", ""), g.get("gender", ""), g.get("food") == "1"
     qs = Property.objects.filter(is_active=True, is_paid_listing=True)
-    q = request.GET.get("q", "").strip()
-    max_rent = request.GET.get("max", "").strip()
-    sort = request.GET.get("sort", "")
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(state__icontains=q) | Q(landmark__icontains=q))
-    qs = qs.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).select_related("owner")
+    rooms = Room.objects.all()
+    narrowed = False
+    if room_type in dict(Room.ROOM_TYPES):
+        rooms, narrowed = rooms.filter(room_type=room_type), True
+    if gender in dict(Room.GENDERS):
+        rooms, narrowed = rooms.filter(gender=gender), True
+    if food:
+        rooms, narrowed = rooms.filter(food_included=True), True
     if max_rent.isdigit():
-        qs = qs.filter(min_rent__lte=int(max_rent))
-    qs = qs.order_by({"low": "min_rent", "high": "-min_rent"}.get(sort, "id"))
+        rooms, narrowed = rooms.filter(rent__lte=int(max_rent)), True
+    if narrowed:
+        qs = qs.filter(id__in=rooms.values("property_id"))
+    qs = qs.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).select_related("owner")
+    qs = qs.order_by({"low": "min_rent", "high": "-min_rent"}.get(sort, "id"), "id")
+    page = Paginator(qs, 12).get_page(g.get("page"))
+    params = g.copy()
+    params.pop("page", None)
     return render(request, "properties/tenant_property_list.html", {
-        "properties": qs, "q": q, "max_rent": max_rent, "sort": sort,
+        "page": page, "properties": page.object_list, "q": q, "max_rent": max_rent, "sort": sort,
+        "room_type": room_type, "gender": gender, "food": food, "qs": params.urlencode(),
+        "types": Room.ROOM_TYPES, "genders": Room.GENDERS,
+        "saved_ids": set(SavedProperty.objects.filter(user=request.user).values_list("property_id", flat=True)),
     })
+
+
+@login_required
+def saved_list(request):
+    qs = (Property.objects.filter(saves__user=request.user, is_active=True, is_paid_listing=True)
+          .annotate(min_rent=Min("rooms__rent")).order_by("name"))
+    return render(request, "properties/saved_list.html", {"properties": qs})
+
+
+@login_required
+@require_POST
+def toggle_saved(request, pk):
+    prop = get_object_or_404(Property, pk=pk, is_active=True, is_paid_listing=True)
+    obj, created = SavedProperty.objects.get_or_create(user=request.user, property=prop)
+    if not created:
+        obj.delete()
+    messages.success(request, f"{prop.name} saved to your shortlist." if created else f"{prop.name} removed from your shortlist.")
+    nxt = request.POST.get("next", "")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
+    return redirect("saved_list")
+
+
+@owner_required
+def bulk_rooms(request, property_id):
+    prop = get_object_or_404(Property, id=property_id, owner=request.user)
+    form = BulkRoomForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        existing = set(prop.rooms.values_list("room_number", flat=True))
+        new = []
+        for floor in range(d["first_floor"], d["first_floor"] + d["floors"]):
+            for n in range(1, d["rooms_per_floor"] + 1):
+                number = f"G{n:02d}" if floor == 0 else str(floor * 100 + n)
+                if number not in existing:
+                    new.append(Room(property=prop, room_number=number, rent=d["rent"], capacity=d["capacity"],
+                                    room_type=d["room_type"], gender=d["gender"], food_included=d["food_included"],
+                                    amenities=",".join(d["amenity_choices"])))
+        Room.objects.bulk_create(new)
+        messages.success(request, f"{len(new)} room{'s' if len(new) != 1 else ''} added to {prop.name}."
+                         if new else "All of those room numbers already exist.")
+        return redirect("property_detail", pk=prop.id)
+    return render(request, "properties/bulk_rooms.html", {"form": form, "property": prop})
 
 
 # Tenant_Property_Detail

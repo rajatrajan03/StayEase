@@ -45,6 +45,7 @@ def seed():
         users[email] = user
     owner = users["owner@stayease.demo"]
     if Property.objects.filter(owner=owner).exists():
+        more(owner)
         enrich(owner)
         return
     rooms = []
@@ -61,13 +62,63 @@ def seed():
     Notification.objects.create(user=owner, message="Priya sent a booking request for Room 102.")
     Notification.objects.create(user=owner, message="Aman sent a booking request for Room A1.")
     Notification.objects.create(user=users["tenant@stayease.demo"], message="Your booking for Room 101 has been approved.")
+    more(owner)
     enrich(owner)
+
+
+MORE = [
+    ("Amber Residency", "Jaipur", "Rajasthan", "Malviya Nagar"), ("Lakeside Living", "Bhopal", "Madhya Pradesh", "Arera Colony"),
+    ("Orchid House", "Dehradun", "Uttarakhand", "Rajpur Road"), ("Scholars Hub", "Kota", "Rajasthan", "Talwandi"),
+    ("Cyber Nest", "Gurugram", "Haryana", "Sector 45"), ("The Banyan", "Pune", "Maharashtra", "Kothrud"),
+    ("Harbour View", "Mumbai", "Maharashtra", "Andheri East"), ("Silicon Stay", "Bengaluru", "Karnataka", "HSR Layout"),
+    ("Charminar Homes", "Hyderabad", "Telangana", "Madhapur"), ("Marina Residency", "Chennai", "Tamil Nadu", "Adyar"),
+    ("Gangotri Living", "Varanasi", "Uttar Pradesh", "Lanka"), ("Awadh Heights", "Lucknow", "Uttar Pradesh", "Indira Nagar"),
+    ("Capital Comforts", "Delhi", "Delhi", "Laxmi Nagar"), ("Maple Court", "Chandigarh", "Chandigarh", "Sector 22"),
+    ("Doaba Residency", "Phagwara", "Punjab", "Law Gate"), ("Palm Grove", "Indore", "Madhya Pradesh", "Vijay Nagar"),
+    ("Riverfront Rooms", "Ahmedabad", "Gujarat", "Navrangpura"), ("Hillcrest Stay", "Shimla", "Himachal Pradesh", "Summer Hill"),
+]
+PHOTOS = ["aesthetic-room-decor.jpg", "Elite_Modern_Bed_Room.-20180810092521157.jpg", "Italiano_Classic_Bed_Room-20180731103528777.jpg", "images.jpeg",
+          "Elite_Classic_Bed_Room-20180705133711330.jpg", "Romania_Modern_Bed_Room-20180819092202913.jpg", "Malson_Modern_Bed_Room-20180819090641741.jpg",
+          "images_1.jpeg", "Rosalie_Modern_Bedroom.-20180810110047891.jpg", "View_01-20200822103638797.jpg"]
+
+
+def more(owner):
+    """Add the larger set of sample buildings. Skips any that already exist."""
+    from properties.models import Property, Room
+
+    have = set(Property.objects.filter(owner=owner).values_list("name", flat=True))
+    looks = [
+        ("shared", "any", True, "Wifi,Study table,Wardrobe,Laundry", "Good light through the day and plenty of storage."),
+        ("shared", "boys", True, "Wifi,AC,Attached bathroom,Geyser", "Cool, quiet room with its own bathroom."),
+        ("private", "any", False, "Wifi,AC,Balcony,Power backup,Parking", "A room to yourself with a small balcony."),
+        ("shared", "girls", True, "Wifi,Laundry,Geyser,Study table", "Secure floor with homely food twice a day."),
+        ("studio", "any", False, "Wifi,AC,Attached bathroom,Power backup,Wardrobe", "Self-contained studio for working professionals."),
+    ]
+    for n, (name, city, state, area) in enumerate(MORE):
+        if name in have:
+            continue
+        prop = Property.objects.create(owner=owner, name=name, city=city, state=state, landmark=area, address=f"{area}, {city}",
+            description=f"Managed rooms in {area}, {city}, with housekeeping, fast wifi and a caretaker on site.",
+            main_image="rooms/" + PHOTOS[n % len(PHOTOS)], is_active=True, is_paid_listing=True)
+        rooms = []
+        for k in range(6 + n % 4):
+            t, g, food, amenities, text = looks[(n + k) % len(looks)]
+            rooms.append(Room(property=prop, room_number=str((k // 3 + 1) * 100 + k % 3 + 1),
+                rent=4500 + ((n * 7 + k * 13) % 19) * 500, capacity=1 if t != "shared" else 2 + k % 3,
+                room_type=t, gender=g, food_included=food, amenities=amenities, description=text,
+                image="rooms/" + PHOTOS[(n + k) % len(PHOTOS)]))
+        Room.objects.bulk_create(rooms)
 
 
 def enrich(owner):
     """Fill in room details and applications for the sample data. Safe to run again."""
-    from bookings.models import Booking, BookingDetail
+    from bookings.models import Booking, BookingDetail, ServiceRequest
     from properties.models import Room
+
+    stay = Booking.objects.filter(tenant__username="tenant@stayease.demo", status="confirmed").first()
+    if stay and not ServiceRequest.objects.exists():
+        ServiceRequest.objects.create(booking=stay, category="wifi", description="Wifi drops every evening between 8 and 10.", status="progress")
+        ServiceRequest.objects.create(booking=stay, category="plumbing", priority="urgent", description="The bathroom tap is leaking.")
 
     looks = [
         ("shared", "any", True, "Wifi,Study table,Wardrobe,Laundry", "Good light through the day and a big shared wardrobe."),

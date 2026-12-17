@@ -56,3 +56,12 @@ class Room(models.Model):
     def __str__(self):
         return f"{self.property.name} - Room {self.room_number}"
     
+
+
+class SavedProperty(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_properties")
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="saves")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "property"], name="unique_saved_property")]

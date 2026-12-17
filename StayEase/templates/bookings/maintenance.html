@@ -1,0 +1,18 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">Maintenance</span><h1>{% if is_owner %}Issues from your tenants{% else %}Need something fixed?{% endif %}</h1></div><span class="badge {% if open_count %}pending{% else %}confirmed{% endif %}">{{ open_count }} open</span></div>
+<div class="{% if is_owner %}{% else %}cols{% endif %}">
+{% if not is_owner %}<div>{% if can_raise %}<form class="fs" method="POST">{% csrf_token %}<h3><i>+</i>Raise an issue</h3><p class="mut">It goes straight to the owner of your building.</p>
+<label class="field"><span>Which room?</span>{{ form.booking }}<span class="err">{{ form.booking.errors }}</span></label><div class="two"><label class="field"><span>What is it about?</span>{{ form.category }}<span class="err">{{ form.category.errors }}</span></label><label class="field"><span>How urgent?</span>{{ form.priority }}<span class="err">{{ form.priority.errors }}</span></label></div><label class="field"><span>Describe the problem</span>{{ form.description }}<span class="err">{{ form.description.errors }}</span></label>
+<button class="btn">{% icon "send" %} Send to owner</button></form>
+{% else %}<div class="card empty"><div class="ico">{% icon "key" %}</div>You can raise an issue once a booking of yours is approved.<br><a class="btn" href="{% url 'tenant_property_list' %}">Browse stays</a></div>{% endif %}</div>{% endif %}
+<div><div class="bk">{% for m in items %}
+<div class="row"><span class="pip">{% icon "wrench" %}</span>
+<div><b>{{ m.get_category_display }}</b> <span class="badge {% if m.status == 'resolved' %}confirmed{% elif m.status == 'progress' %}{% else %}pending{% endif %}">{{ m.get_status_display }}</span>{% if m.priority == 'urgent' and m.status != 'resolved' %} <span class="badge full">Urgent</span>{% endif %}
+<p style="margin-top:4px">{{ m.description }}</p>
+<div class="meta"><span>{% icon "building" %} {{ m.booking.room.property.name }}, Room {{ m.booking.room.room_number }}</span>{% if is_owner %}<span>{% icon "user" %} {{ m.booking.tenant.first_name }}</span>{% endif %}<span>{% icon "clock" %} {{ m.created_at|timesince }} ago</span></div></div>
+<div class="end">{% if is_owner and m.status != 'resolved' %}{% if m.status == 'open' %}<form method="POST" action="{% url 'maintenance_status' m.id 'progress' %}">{% csrf_token %}<button class="btn sm ghost">Start work</button></form>{% endif %}
+<form method="POST" action="{% url 'maintenance_status' m.id 'resolved' %}">{% csrf_token %}<button class="btn sm ok">Mark resolved</button></form>{% endif %}</div></div>
+{% empty %}<div class="card empty"><div class="ico">{% icon "check" %}</div>No issues reported.</div>{% endfor %}</div></div>
+</div>
+{% endblock %}

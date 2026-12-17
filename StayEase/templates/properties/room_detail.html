@@ -1,10 +1,10 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
 <div class="head"><div><span class="eyebrow">{{ room.property.name }}</span><h1>Room {{ room.room_number }}</h1></div><a class="btn ghost" href="javascript:history.back()">Back</a></div>
-<div class="detail"><div style="display:grid;gap:20px;align-content:start">{% if room.image %}<img class="photo" src="{{ room.image.url }}" alt="Room {{ room.room_number }}">{% else %}<div class="pc"><div class="img">🛏️</div></div>{% endif %}
+<div class="detail"><div style="display:grid;gap:20px;align-content:start">{% if room.image %}<img class="photo" src="{{ room.image.url }}" alt="Room {{ room.room_number }}">{% else %}<div class="pc"><div class="img">{% icon "bed" %}</div></div>{% endif %}
 <div class="card"><h2>About this room</h2>{% if room.description %}<p style="margin:10px 0 14px">{{ room.description }}</p>{% endif %}
-<div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">🍛 Food included</span>{% endif %}</div>
-{% if room.amenity_list %}<h3 style="margin:20px 0 12px">What you get</h3><div class="chips">{% for a in room.amenity_list %}<span class="chip">✓ {{ a }}</span>{% endfor %}</div>{% endif %}</div></div>
+<div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">{% icon "food" %} Food included</span>{% endif %}</div>
+{% if room.amenity_list %}<h3 style="margin:20px 0 12px">What you get</h3><div class="chips">{% for a in room.amenity_list %}<span class="chip">{% icon "tick" %} {{ a }}</span>{% endfor %}</div>{% endif %}</div></div>
 <div class="card summary" style="align-self:start">
 <p class="mut">Monthly rent</p><h1>₹{{ room.rent|floatformat:"0g" }}</h1>
 <p style="margin:14px 0 8px"><b>{{ available_seats }}</b> of {{ room.capacity }} seats free</p>

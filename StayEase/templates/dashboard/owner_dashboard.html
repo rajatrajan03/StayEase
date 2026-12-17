@@ -4,10 +4,10 @@
 <p>{% if pending_count %}{{ pending_count }} request{{ pending_count|pluralize }} waiting for your decision.{% else %}You are all caught up.{% endif %}</p></div>
 <div class="acts"><a class="btn" href="{% url 'add_property' %}">+ Add property</a><a class="btn ghost" href="{% url 'booking_list' %}">All bookings</a></div></div>
 <div class="stats stagger">
-<div class="stat"><div class="ico">🏢</div><b>{{ total_properties }}</b><span>Properties, {{ active_listings }} live</span></div>
-<div class="stat"><div class="ico">📋</div><b>{{ total_bookings }}</b><span>Requests so far</span></div>
-<div class="stat"><div class="ico">📈</div><b>₹{{ monthly_revenue }}</b><span>Confirmed this month</span></div>
-<div class="stat"><div class="ico">💰</div><b>₹{{ total_earnings }}</b><span>Monthly rent roll</span></div></div>
+<div class="stat"><div class="ico">{% icon "building" %}</div><b>{{ total_properties }}</b><span>Properties, {{ active_listings }} live</span></div>
+<div class="stat"><div class="ico">{% icon "clipboard" %}</div><b>{{ total_bookings }}</b><span>Requests so far</span></div>
+<div class="stat"><div class="ico">{% icon "trend" %}</div><b>₹{{ monthly_revenue }}</b><span>Confirmed this month</span></div>
+<div class="stat"><div class="ico">{% icon "wallet" %}</div><b>₹{{ total_earnings }}</b><span>Monthly rent roll</span></div></div>
 <div class="cols"><div>
 <div class="card up d1"><h2>Needs your decision<span class="count">{{ pending_count }}</span></h2>
 {% if pending_list %}<div class="list">{% for b in pending_list %}
@@ -15,16 +15,20 @@
 <div class="t"><b>{{ b.tenant.first_name|default:b.tenant.email }}</b><small>{{ b.room.property.name }}, Room {{ b.room.room_number }}. Move in {{ b.move_in_date|date:"d M" }}</small></div>
 <a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Details</a>
 <form method="POST" action="{% url 'update_booking_status' b.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok">Approve</button></form></div>
-{% endfor %}</div>{% else %}<div class="empty"><div class="ico">☕</div>No pending requests right now.</div>{% endif %}</div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">{% icon "coffee" %}</div>No pending requests right now.</div>{% endif %}</div>
 <div class="card up d2"><h2>Recent activity</h2>
 {% if recent_bookings %}<div class="list">{% for b in recent_bookings %}
 <a class="item" href="{% url 'booking_detail' b.id %}"><span class="pip">{{ b.room.room_number|slice:":2" }}</span>
 <div class="t"><b>{{ b.room.property.name }}</b><small>{{ b.tenant.first_name|default:b.tenant.email }}, ₹{{ b.rent_amount }} a month</small></div><span class="badge {{ b.status }}">{{ b.status|title }}</span></a>
-{% endfor %}</div>{% else %}<div class="empty"><div class="ico">📭</div>Nothing yet.</div>{% endif %}</div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">{% icon "inbox" %}</div>Nothing yet.</div>{% endif %}</div>
 </div><div>
 <div class="card up d2"><h2>Occupancy</h2>
 <div class="ring" style="--p:{{ occupancy }}"><div><b>{{ occupancy }}%</b><span>seats filled</span></div></div>
 <div class="legend"><span><b>{{ seats_taken }}</b> taken</span><span><b>{{ seats_free }}</b> free</span><span><b>{{ seats_total }}</b> total</span></div></div>
+<div class="card up d3"><h2>Add to your inventory</h2><div class="list">
+<a class="item" href="{% url 'add_property' %}"><span class="pip">{% icon "building" %}</span><div class="t"><b>New building</b><small>Name, address and photos</small></div></a>
+<a class="item" href="{% url 'property_list' %}"><span class="pip">{% icon "bed" %}</span><div class="t"><b>One room</b><small>Pick a building, then Add room</small></div></a>
+<a class="item" href="{% url 'property_list' %}"><span class="pip">{% icon "layers" %}</span><div class="t"><b>Many rooms at once</b><small>Pick a building, then Add many rooms</small></div></a></div></div>
 <div class="card up d3"><h2>By property</h2>
 {% for p in property_rows %}<a class="prow" style="display:block" href="{% url 'property_detail' p.id %}"><div class="l"><b>{{ p.name }}</b><span>{{ p.taken }}/{{ p.seats }} seats</span></div><div class="seats"><i style="width:{{ p.pct }}%"></i></div></a>
 {% empty %}<div class="empty">Add a property to see it here.</div>{% endfor %}</div>

@@ -6,15 +6,15 @@
 {% else %}<div><span class="eyebrow">{% now "l, d F" %}</span><h1>Hi {{ request.user.first_name }}, let's find your room</h1><p>Search by city or budget and send a request in two minutes.</p></div>
 <div class="acts"><a class="btn" href="{% url 'tenant_property_list' %}">Browse rooms</a></div>{% endif %}</div>
 <div class="stats stagger">
-<div class="stat"><div class="ico">📋</div><b>{{ total_bookings }}</b><span>Requests sent</span></div>
-<div class="stat"><div class="ico">⏳</div><b>{{ pending_total }}</b><span>Waiting for owner</span></div>
-<div class="stat"><div class="ico">✅</div><b>{{ confirmed_bookings }}</b><span>Confirmed</span></div>
-<div class="stat"><div class="ico">💳</div><b>₹{{ total_earnings }}</b><span>Rent + deposit</span></div></div>
+<div class="stat"><div class="ico">{% icon "clipboard" %}</div><b>{{ total_bookings }}</b><span>Requests sent</span></div>
+<div class="stat"><div class="ico">{% icon "clock" %}</div><b>{{ pending_total }}</b><span>Waiting for owner</span></div>
+<div class="stat"><div class="ico">{% icon "check" %}</div><b>{{ confirmed_bookings }}</b><span>Confirmed</span></div>
+<div class="stat"><div class="ico">{% icon "card" %}</div><b>₹{{ total_earnings }}</b><span>Rent + deposit</span></div></div>
 <div class="card up d2"><h2>My requests and stays</h2>
 {% if bookings %}<div class="list">{% for b in bookings %}
-<div class="item">{% if b.room.image %}<img class="th" src="{{ b.room.image.url }}" alt="">{% else %}<span class="pip">🛏️</span>{% endif %}
+<div class="item">{% if b.room.image %}<img class="th" src="{{ b.room.image.url }}" alt="">{% else %}<span class="pip">{% icon "bed" %}</span>{% endif %}
 <div class="t"><b>{{ b.room.property.name }}</b><small>Room {{ b.room.room_number }}. Move in {{ b.move_in_date|date:"d M Y" }}. ₹{{ b.rent_amount }} a month</small></div>
 <span class="badge {{ b.status }}">{{ b.status|title }}</span><a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Open</a>
 {% if b.status == "pending" %}<form method="POST" action="{% url 'withdraw_request' b.id %}" onsubmit="return confirm('Withdraw this request?')">{% csrf_token %}<button class="btn sm bad">Withdraw</button></form>{% endif %}</div>
-{% endfor %}</div>{% else %}<div class="empty"><div class="ico">🛏️</div>You have not requested a room yet.<br><a class="btn" href="{% url 'tenant_property_list' %}">Find a room</a></div>{% endif %}</div>
+{% endfor %}</div>{% else %}<div class="empty"><div class="ico">{% icon "bed" %}</div>You have not requested a room yet.<br><a class="btn" href="{% url 'tenant_property_list' %}">Find a room</a></div>{% endif %}</div>
 {% endblock %}

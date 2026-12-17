@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from django import forms
 
-from .models import BookingDetail
+from .models import Booking, BookingDetail, ServiceRequest
 
 
 def clean_phone_number(value):
@@ -60,3 +60,18 @@ class MoveInForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for f in self.fields.values():
             f.required = True
+
+
+class ServiceRequestForm(forms.ModelForm):
+    class Meta:
+        model = ServiceRequest
+        fields = ["booking", "category", "priority", "description"]
+        labels = {"booking": "Which room?"}
+        widgets = {"description": forms.Textarea(attrs={"rows": 4, "placeholder": "e.g. The geyser has not heated water since yesterday"})}
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = Booking.objects.filter(tenant=user, status="confirmed").select_related("room__property")
+        self.fields["booking"].queryset = qs
+        self.fields["booking"].empty_label = None
+        self.fields["booking"].label_from_instance = lambda b: f"{b.room.property.name}, Room {b.room.room_number}"

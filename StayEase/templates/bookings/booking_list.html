@@ -10,7 +10,7 @@
 <div class="bk">{% for b in bookings %}
 <div class="row" data-s="{{ b.status }}"><span class="pip">{{ b.tenant.first_name|default:"T"|first|upper }}</span>
 <div><b>{{ b.tenant.first_name|default:b.tenant.email }}</b> <span class="badge {{ b.status }}">{{ b.status|title }}</span>
-<div class="meta"><span>🏢 {{ b.room.property.name }}, Room {{ b.room.room_number }}</span><span>📅 {{ b.move_in_date|date:"d M Y" }}</span><span>💰 ₹{{ b.total_amount }}</span><span>🛏️ {% if b.room_available > 0 %}{{ b.room_available }} of {{ b.room.capacity }} seats left{% else %}Room is full{% endif %}</span></div></div>
+<div class="meta"><span>{% icon "building" %} {{ b.room.property.name }}, Room {{ b.room.room_number }}</span><span>{% icon "calendar" %} {{ b.move_in_date|date:"d M Y" }}</span><span>{% icon "wallet" %} ₹{{ b.total_amount }}</span><span>{% icon "bed" %} {% if b.room_available > 0 %}{{ b.room_available }} of {{ b.room.capacity }} seats left{% else %}Room is full{% endif %}</span></div></div>
 <div class="end"><a class="btn sm ghost" href="{% url 'booking_detail' b.id %}">Details</a>
 {% if b.status == "pending" %}
 <form method="POST" action="{% url 'update_booking_status' b.id 'confirmed' %}">{% csrf_token %}<button class="btn sm ok" {% if b.room_available < 1 %}disabled{% endif %}>Approve</button></form>
@@ -19,5 +19,5 @@
 <form method="POST" action="{% url 'update_booking_status' b.id 'cancelled' %}" onsubmit="return confirm('Cancel this confirmed booking?')">{% csrf_token %}<button class="btn sm bad">Cancel</button></form>
 {% endif %}</div></div>{% endfor %}</div>
 <script>document.getElementById('tabs').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;this.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===t)});document.querySelectorAll('.bk .row').forEach(function(r){r.style.display=(!t.dataset.f||r.dataset.s===t.dataset.f)?'':'none'})});</script>
-{% else %}<div class="card empty"><div class="ico">📭</div>No booking requests yet.</div>{% endif %}
+{% else %}<div class="card empty"><div class="ico">{% icon "inbox" %}</div>No booking requests yet.</div>{% endif %}
 {% endblock %}

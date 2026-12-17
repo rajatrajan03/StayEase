@@ -1,0 +1,21 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dashboard_content %}
+<div class="head"><div><span class="eyebrow">{{ property.name }}</span><h1>Add a whole floor, or a whole building</h1></div></div>
+<div class="formwrap"><form method="POST" id="bulk">{% csrf_token %}{{ form.non_field_errors }}
+<div class="fs"><h3><i>1</i>Layout</h3><p class="mut">Room numbers are made for you: floor 2 gets 201, 202, 203 and so on. Numbers that already exist are skipped.</p>
+<div class="two"><label class="field"><span>Start from floor (0 is ground)</span>{{ form.first_floor }}<span class="err">{{ form.first_floor.errors }}</span></label><label class="field"><span>How many floors?</span>{{ form.floors }}<span class="err">{{ form.floors.errors }}</span></label></div><label class="field"><span>Rooms on each floor</span>{{ form.rooms_per_floor }}<span class="err">{{ form.rooms_per_floor.errors }}</span></label></div>
+<div class="fs"><h3><i>2</i>Same for every room</h3><p class="mut">You can change any single room later.</p>
+<div class="two"><label class="field"><span>Rent per month (₹)</span>{{ form.rent }}<span class="err">{{ form.rent.errors }}</span></label><label class="field"><span>Seats in each room</span>{{ form.capacity }}<span class="err">{{ form.capacity.errors }}</span></label><label class="field"><span>Room type</span>{{ form.room_type }}<span class="err">{{ form.room_type.errors }}</span></label><label class="field"><span>Who can stay?</span>{{ form.gender }}<span class="err">{{ form.gender.errors }}</span></label></div>
+<div class="picks">{{ form.amenity_choices }}</div>
+<div class="picks" style="margin-top:14px"><label>{{ form.food_included }} {% icon "food" %} Food is included</label></div>
+<div class="navrow" style="margin-top:20px"><a class="btn ghost" href="{% url 'property_detail' property.id %}">Cancel</a><button class="btn">{% icon "layers" %} Create rooms</button></div></div></form>
+<aside class="card summary"><h3>You will get</h3><div class="ring" style="--p:100"><div><b id="total">24</b><span>rooms</span></div></div>
+<div class="kv"><span>Seats</span><b id="seats"></b></div><div class="kv"><span>Rent if full</span><b id="income"></b></div><div class="kv"><span>Room numbers</span><b id="range"></b></div></aside></div>
+<script>(function(){var f=document.getElementById('bulk');function v(n){return +f.querySelector('[name='+n+']').value||0}
+function no(fl,n){return fl===0?'G'+('0'+n).slice(-2):String(fl*100+n)}
+function go(){var a=v('first_floor'),b=v('floors'),c=v('rooms_per_floor'),t=b*c,s=t*v('capacity');
+document.getElementById('total').textContent=t;document.getElementById('seats').textContent=s;
+document.getElementById('income').textContent='₹'+(t*v('rent')).toLocaleString('en-IN');
+document.getElementById('range').textContent=t?no(a,1)+' to '+no(a+b-1,c):'-'}
+f.addEventListener('input',go);go()})();</script>
+{% endblock %}
