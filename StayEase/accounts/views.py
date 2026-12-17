@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.db.models import Count, Min, Sum
-from . import legal
+from . import emails, legal
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from .demo import DEMO_EMAILS
@@ -98,6 +98,7 @@ def signup(request):
             return redirect("login")
 
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        emails.welcome(user, request.build_absolute_uri(reverse("dashboard")))
         return redirect("dashboard")
     return render(request, "accounts/signup.html")
 
@@ -134,7 +135,8 @@ def login_view(request):
             messages.error(request, "Invalid email or password")
             return render(request, "accounts/login.html")
 
-    return render(request, "accounts/login.html")
+    updated_for = request.session.pop("password_updated_for", "")
+    return render(request, "accounts/login.html", {"updated_for": updated_for})
 
 
 @login_required(login_url="login")
@@ -222,13 +224,7 @@ def forgot_password(request):
             PasswordResetToken.objects.filter(user=user).delete()
             token_obj = PasswordResetToken.objects.create(user=user)
             reset_link = request.build_absolute_uri(reverse("reset_password", args=[token_obj.token]))
-            send_mail(
-                "Reset Your StayEase Password",
-                f"Click the link below to reset your password. It works for 1 hour.\n{reset_link}",
-                settings.DEFAULT_FROM_EMAIL,
-                [user.email],
-                fail_silently=True,
-            )
+            emails.password_reset(user, reset_link)
         # Same answer either way, so nobody can test which emails have accounts.
         messages.success(request, "If that email is registered, a reset link is on its way.")
     return render(request, "accounts/forgot_password.html")
@@ -252,7 +248,9 @@ def reset_password(request, token):
         user.password = make_password(password)
         user.save()
         token_obj.delete()
-        messages.success(request, "Password updated. Please log in.")
+        FailedLogin.objects.filter(email=(user.email or "").lower()).delete()
+        emails.password_changed(user, request.build_absolute_uri(reverse("login")))
+        request.session["password_updated_for"] = user.email
         return redirect("login")
     return render(request, "accounts/reset_password.html")
 
