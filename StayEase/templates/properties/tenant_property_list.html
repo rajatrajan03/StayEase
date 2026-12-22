@@ -1,4 +1,4 @@
-{% extends "dashboard/base_dashboard.html" %}
+{% extends browse_base %}
 {% block dashboard_content %}
 <div class="head"><div><span class="eyebrow">{{ page.paginator.count }} propert{{ page.paginator.count|pluralize:"y,ies" }}</span><h1>Find your next stay</h1></div></div>
 <form class="fs filt"><div class="srch"><input name="q" value="{{ q }}" placeholder="City, area or property name"><button class="btn">{% icon "search" %} Search</button></div>
@@ -10,7 +10,7 @@
 </div><div class="picks"><label><input type="checkbox" name="food" value="1" {% if food %}checked{% endif %}> {% icon "food" %} Food included</label></div></form>
 {% if properties %}<div class="grid stagger">{% for p in properties %}
 <div class="pc"><a class="img" href="{% url 'tenant_property_detail' p.id %}">{% icon "home" 44 %}{% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></a>
-<form class="save" method="POST" action="{% url 'toggle_saved' p.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="{% if p.id in saved_ids %}on{% endif %}" aria-label="Save {{ p.name }}">{% icon "heart" %}</button></form>
+{% if user.is_authenticated %}<form class="save" method="POST" action="{% url 'toggle_saved' p.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="{% if p.id in saved_ids %}on{% endif %}" aria-label="Save {{ p.name }}">{% icon "heart" %}</button></form>{% endif %}
 <a class="body" href="{% url 'tenant_property_detail' p.id %}"><div><h3>{{ p.name }}</h3><div class="mut loc">{% icon "pin" %} {{ p.landmark|default_if_none:"" }}{% if p.landmark and p.city %}, {% endif %}{{ p.city|default_if_none:"" }}</div></div>
 {% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</a></div>
 {% endfor %}</div>

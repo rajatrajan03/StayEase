@@ -186,8 +186,6 @@ def property_payment(request, pk):
         "property": property_obj
     })
     
-# Tenant_Property_List
-@login_required
 def tenant_property_list(request):
     g = request.GET
     q, max_rent, sort = g.get("q", "").strip(), g.get("max", "").strip(), g.get("sort", "")
@@ -203,7 +201,7 @@ def tenant_property_list(request):
         rooms, narrowed = rooms.filter(gender=gender), True
     if food:
         rooms, narrowed = rooms.filter(food_included=True), True
-    if max_rent.isdigit():
+    if max_rent.isascii() and max_rent.isdigit() and len(max_rent) <= 8:
         rooms, narrowed = rooms.filter(rent__lte=int(max_rent)), True
     if narrowed:
         qs = qs.filter(id__in=rooms.values("property_id"))
@@ -212,11 +210,13 @@ def tenant_property_list(request):
     page = Paginator(qs, 12).get_page(g.get("page"))
     params = g.copy()
     params.pop("page", None)
+    signed_in = request.user.is_authenticated
     return render(request, "properties/tenant_property_list.html", {
+        "browse_base": "dashboard/base_dashboard.html" if signed_in else "properties/guest_base.html",
         "page": page, "properties": page.object_list, "q": q, "max_rent": max_rent, "sort": sort,
         "room_type": room_type, "gender": gender, "food": food, "qs": params.urlencode(),
         "types": Room.ROOM_TYPES, "genders": Room.GENDERS,
-        "saved_ids": set(SavedProperty.objects.filter(user=request.user).values_list("property_id", flat=True)),
+        "saved_ids": set(SavedProperty.objects.filter(user=request.user).values_list("property_id", flat=True)) if signed_in else set(),
     })
 
 

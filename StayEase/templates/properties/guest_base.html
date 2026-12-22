@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Find a stay | StayEase{% endblock %}
+{% block content %}
+<header class="top"><div>
+  <a class="logo" href="/">{% logo %}</a>
+  <nav>
+    <a class="btn ghost" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a>
+    <a class="btn" href="{% url 'signup' %}">Get started</a>
+  </nav>
+</div></header>
+<main class="wrap" style="max-width:1200px;margin:auto">
+  {% block dashboard_content %}{% endblock %}
+</main>
+{% endblock %}
