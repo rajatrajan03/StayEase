@@ -263,8 +263,6 @@ def bulk_rooms(request, property_id):
     return render(request, "properties/bulk_rooms.html", {"form": form, "property": prop})
 
 
-# Tenant_Property_Detail
-@login_required
 def tenant_property_detail(request, pk):
     property_obj = get_object_or_404(
         Property,
@@ -273,18 +271,16 @@ def tenant_property_detail(request, pk):
         is_paid_listing=True
     )
 
-    rooms = property_obj.rooms.all()
-
+    rooms = property_obj.rooms.annotate(
+        confirmed=Count("bookings", filter=Q(bookings__status="confirmed"))
+    ).order_by("id")
     for room in rooms:
-        confirmed_count = Booking.objects.filter(
-            room=room,
-            status="confirmed"
-        ).count()
-
-        room.confirmed = confirmed_count
-        room.available_seats = room.capacity - confirmed_count
+        room.available_seats = max(0, room.capacity - room.confirmed)
+        room.public_amenities = [a for a in room.amenity_list if a in Room.AMENITIES]
 
     return render(request, "properties/tenant_property_detail.html", {
+        "browse_base": ("dashboard/base_dashboard.html" if request.user.is_authenticated
+                        else "properties/guest_base.html"),
         "property": property_obj,
         "rooms": rooms,
     })

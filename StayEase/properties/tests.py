@@ -1,7 +1,10 @@
+from datetime import date
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from bookings.models import Booking
 from .models import Property, Room, SavedProperty
 
 
@@ -35,8 +38,9 @@ class SearchTests(TestCase):
         self.assertContains(self.client.get(self.url, {"q": "Delhi", "page": 2}), "House 13")
 
     def test_private_actions_stay_protected(self):
-        for name in ["tenant_property_detail", "toggle_saved"]:
-            url = reverse(name, args=[self.house.pk])
+        room = self.house.rooms.get()
+        for name, pk in [("room_detail", room.pk), ("book_room", room.pk), ("toggle_saved", self.house.pk)]:
+            url = reverse(name, args=[pk])
             self.assertRedirects(self.client.get(url), f"/login/?next={url}", fetch_redirect_response=False)
 
     def test_signed_in_shortlist(self):
@@ -46,3 +50,45 @@ class SearchTests(TestCase):
         page = self.client.get(self.url)
         self.assertTemplateUsed(page, "dashboard/base_dashboard.html")
         self.assertContains(page, 'class="on" aria-label="Save Garden Stay"')
+
+    def test_guest_property_preview(self):
+        self.house.main_image = "properties/house.jpg"
+        self.house.description = "Contact private@example.com"
+        self.house.address = "Private street"
+        self.house.save()
+        room = self.house.rooms.get()
+        room.room_number = "Private-101"
+        room.image = "rooms/guest.jpg"
+        room.amenities = "Wifi,AC,private@example.com"
+        room.save()
+        with self.assertNumQueries(2):
+            page = self.client.get(reverse("tenant_property_detail", args=[self.house.pk]))
+        for value in ["Garden Stay", "Delhi", "house.jpg", "guest.jpg", "Wifi", "AC",
+                      "1 seat free", "5,500", "Log in to book"]:
+            self.assertContains(page, value)
+        for value in [self.owner.email, self.house.address, room.room_number]:
+            self.assertNotContains(page, value)
+
+    def test_only_confirmed_bookings_take_seats(self):
+        url = reverse("tenant_property_detail", args=[self.house.pk])
+        booking = Booking.objects.create(room=self.house.rooms.get(), tenant=User.objects.create_user("guest"),
+                                         move_in_date=date.today())
+        self.assertContains(self.client.get(url), "1 seat free")
+        booking.status = "confirmed"
+        booking.save()
+        page = self.client.get(url)
+        self.assertContains(page, "Full")
+        self.assertNotContains(page, "Log in to book")
+
+    def test_private_listings_are_hidden(self):
+        url = reverse("tenant_property_detail", args=[self.house.pk])
+        for active, paid in [(True, False), (False, True)]:
+            self.house.is_active, self.house.is_paid_listing = active, paid
+            self.house.save()
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_authenticated_detail(self):
+        self.client.force_login(self.owner, backend="django.contrib.auth.backends.ModelBackend")
+        page = self.client.get(reverse("tenant_property_detail", args=[self.house.pk]))
+        self.assertTemplateUsed(page, "dashboard/base_dashboard.html")
+        self.assertContains(page, "View room")
