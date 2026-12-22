@@ -124,11 +124,13 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
     close();
     var menu = document.createElement('div');
     menu.className = 'selmenu';
+    if (sel.dataset.menuClass) menu.classList.add(sel.dataset.menuClass);
     menu.setAttribute('role', 'listbox');
     [].forEach.call(sel.options, function (o, i) {
       var it = document.createElement('button');
       it.type = 'button';
       it.setAttribute('role', 'option');
+      it.setAttribute('aria-selected', i === sel.selectedIndex);
       it.className = i === sel.selectedIndex ? 'cur' : '';
       it.textContent = o.value === '' && /^-+$/.test(o.text) ? 'Select' : o.text;
       it.disabled = o.disabled;
@@ -141,9 +143,10 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
       menu.appendChild(it);
     });
     document.body.appendChild(menu);
-    var r = btn.getBoundingClientRect(), h = menu.offsetHeight;
+    var r = btn.getBoundingClientRect();
+    menu.style.setProperty('--select-width', Math.max(r.width, 180) + 'px');
+    var h = menu.offsetHeight;
     var below = innerHeight - r.bottom > h + 12 || r.top < h + 12;
-    menu.style.width = Math.max(r.width, 180) + 'px';
     menu.style.left = Math.min(r.left, innerWidth - menu.offsetWidth - 8) + 'px';
     menu.style.top = (below ? r.bottom + 6 : r.top - h - 6) + 'px';
     btn.classList.add('on');
@@ -167,6 +170,13 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
     sel.tabIndex = -1;
     function sync() {
       var o = sel.options[sel.selectedIndex], t = o ? o.text : '';
+      if (o && o.value === '' && sel.dataset.emptyLabel) t = sel.dataset.emptyLabel;
+      if (o && o.dataset.shortLabel) {
+        btn.setAttribute('aria-label', o.text);
+        t = o.dataset.shortLabel;
+      } else {
+        btn.removeAttribute('aria-label');
+      }
       txt.textContent = /^-+$/.test(t) || !t ? 'Select' : t;
     }
     sel.addEventListener('change', sync);
@@ -315,7 +325,7 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
     pending.set(form, {button, results, timeout: setTimeout(() => reset(form), 30000)});
   });
   window.addEventListener('pageshow', () => pending.forEach((_, form) => reset(form)));
-  document.querySelectorAll('.pc .img img, .art > img').forEach(image => {
+  document.querySelectorAll('.pc .img img').forEach(image => {
     if (image.complete) return;
     const frame = image.parentElement;
     const finish = () => frame.classList.remove('loading-photo');

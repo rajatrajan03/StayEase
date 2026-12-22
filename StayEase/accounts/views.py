@@ -9,7 +9,7 @@ from . import emails, legal, verification
 from .phone import clean_mobile
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
-from .demo import DEMO_EMAILS
+from .demo import DEMO_EMAILS, PHOTOS, R
 from django.db import transaction, DatabaseError
 from django.utils.timezone import now
 from django.core.mail import send_mail
@@ -30,6 +30,7 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 
 # HOME
 def _public_listings():
+    room_photos = []
     try:
         listed = Property.objects.filter(is_active=True, is_paid_listing=True)
         featured = list(listing_cards(listed.only("name", "landmark", "city", "main_image")).order_by("id")[:6])
@@ -39,7 +40,10 @@ def _public_listings():
             cities=Count("city", distinct=True),
         )
         if stats["rooms"]:
-            rooms = Room.objects.filter(property__in=listed, is_available=True).annotate(
+            public_rooms = Room.objects.filter(property__in=listed)
+            room_photos = list(public_rooms.exclude(image__isnull=True).exclude(image="")
+                               .order_by("image").values_list("image", flat=True).distinct())
+            rooms = public_rooms.filter(is_available=True).annotate(
                 taken=Count("bookings", filter=Q(bookings__status="confirmed"))
             )
             # Both badges describe the same rooms with at least one free seat.
@@ -49,7 +53,7 @@ def _public_listings():
             ))
     except DatabaseError:
         return None
-    return featured, stats
+    return featured, stats, room_photos
 
 
 def home(request):
@@ -59,11 +63,20 @@ def home(request):
         listings = _public_listings()
         if listings is not None:
             cache.set(HOME_KEY, listings, timeout=30)
-    featured, stats = listings or ([], {})
+    featured, stats, room_photos = listings or ([], {}, [])
+    photos = room_photos or [R + filename for filename in PHOTOS]
+    # Each column needs enough tiles to cover the hero for the entire loop.
+    photo_columns = []
+    for index in range(3):
+        column = photos[index::3] or [photos[index % len(photos)]]
+        copies = (4 + len(column) - 1) // len(column)
+        photo_columns.append(column * copies)
     is_owner = request.user.is_authenticated and getattr(
         getattr(request.user, "userprofile", None), "role", None
     ) == "owner"
-    return render(request, "home.html", {"featured": featured, "stats": stats, "is_owner": is_owner})
+    return render(request, "home.html", {
+        "featured": featured, "stats": stats, "is_owner": is_owner, "photo_columns": photo_columns,
+    })
 
 
 @require_POST

@@ -24,6 +24,6 @@ def manifest(request):
     data = {
         "name": "StayEase", "short_name": "StayEase", "start_url": "/", "display": "standalone",
         "background_color": "#f6f4ee", "theme_color": "#262420",
-        "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
+        "icons": [{"src": f"/icon-{n}.png?v=4", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)],
     }
     return HttpResponse(json.dumps(data), content_type="application/manifest+json")

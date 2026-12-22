@@ -21,6 +21,6 @@ def photo_sizes(photo, layout="card"):
     sizes = {
         "card": "(max-width: 680px) 94vw, (max-width: 940px) 46vw, 380px",
         "wide": "(max-width: 940px) 100vw, 960px",
-        "hero": "(max-width: 940px) 100vw, 50vw",
+        "hero": "(max-width: 680px) 225px, 36vw",
     }
     return format_html('srcset="{}" sizes="{}"', ", ".join(sources), sizes[layout])

@@ -65,6 +65,25 @@ class HomeTests(TestCase):
         with self.assertNumQueries(2):
             self.client.get("/")
 
+    def test_hero_uses_current_public_room_photos(self):
+        self.assertContains(self.client.get("/"), '/media/rooms/aesthetic-room-decor.jpg')
+        owner = User.objects.create(username="photo-host")
+        with self.captureOnCommitCallbacks(execute=True):
+            listed = Property.objects.create(owner=owner, name="Public stay", is_active=True, is_paid_listing=True)
+            hidden = Property.objects.create(owner=owner, name="Hidden stay", is_active=False, is_paid_listing=True)
+            room = Room.objects.create(property=listed, capacity=1, rent=5000, image="rooms/public.jpg")
+            Room.objects.create(property=hidden, capacity=1, rent=5000, image="rooms/hidden.jpg")
+        page = self.client.get("/")
+        self.assertContains(page, '/media/rooms/public.jpg')
+        self.assertNotContains(page, '/media/rooms/hidden.jpg')
+
+        with self.captureOnCommitCallbacks(execute=True):
+            room.image = "rooms/updated.jpg"
+            room.save(update_fields=["image"])
+        page = self.client.get("/")
+        self.assertContains(page, '/media/rooms/updated.jpg')
+        self.assertNotContains(page, '/media/rooms/public.jpg')
+
     def test_static_css_skips_database_bootstrap(self):
         with patch.dict("os.environ", VERCEL="1"), patch("stayease.middleware.ensure_database") as init:
             response = self.client.get("/static/css/app.css")
@@ -208,7 +227,7 @@ class HomepageAvailabilityTests(TestCase):
         other = Room.objects.create(property=self.house, room_number="C", rent=5500, capacity=2)
         booking = Booking.objects.create(room=cheap, tenant=User.objects.create_user("renter"),
                                          move_in_date=date.today(), status="confirmed")
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             page = self.client.get("/")
         self.assertContains(page, "From ₹5,500")
         self.assertNotContains(page, "Booking approved")
