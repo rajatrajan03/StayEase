@@ -6,7 +6,7 @@
 <nav id="home-links" aria-label="Main"><a class="lk" href="#stays">Stays</a><a class="lk" href="#how">How it works</a>
 {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Dashboard</a>{% else %}<a class="btn ghost" href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Get started</a>{% endif %}</nav></div></header>
 <section class="hero"><div>
-<h1 class="up d1">Find a room that feels like home</h1>
+<h1 class="up d1">Find a room that <span>feels like home</span></h1>
 <p class="up d2">See real photos, rent and how many seats are left. Send a request, the owner approves it, and you move in.</p>
 <form class="search up d3" action="{% url 'tenant_property_list' %}">
 <input name="q" placeholder="City, area or property name">
