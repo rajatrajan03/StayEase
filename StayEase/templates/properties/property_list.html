@@ -1,8 +1,9 @@
 {% extends "dashboard/base_dashboard.html" %}
+{% load photos %}
 {% block dashboard_content %}
 <div class="head"><div><h1>My properties</h1><p class="mut">Live listings are visible to tenants. Archived ones are hidden.</p></div><a class="btn" href="{% url 'add_property' %}">+ Add property</a></div>
 {% if property_data %}<div class="grid stagger">{% for item in property_data %}
-<div class="pc"><div class="img">{% icon "building" %}{% if item.property.main_image %}<img src="{{ item.property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}
+<div class="pc"><div class="img">{% icon "building" %}{% if item.property.main_image %}<img loading="lazy" decoding="async" {% photo_sizes item.property.main_image "card" %} src="{{ item.property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}
 {% if item.property.is_active %}<span class="badge confirmed">Live</span>{% elif item.property.is_paid_listing %}<span class="badge pending">Archived</span>{% else %}<span class="badge pending">Payment pending</span>{% endif %}</div>
 <div class="body"><div><h3>{{ item.property.name }}</h3><div class="mut">{% if item.property.city %}{% icon "pin" %} {{ item.property.city }}{% if item.property.state %}, {{ item.property.state }}{% endif %}{% endif %}</div></div>
 <div>{% if item.min_rent %}<span class="price">₹{{ item.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span><br>{% endif %}<span class="mut">{{ item.room_count }} room{{ item.room_count|pluralize }}</span></div>

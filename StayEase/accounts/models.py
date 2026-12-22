@@ -89,3 +89,13 @@ class FailedLogin(models.Model):
         from django.utils import timezone
         since = timezone.now() - timedelta(minutes=cls.WINDOW_MINUTES)
         return cls.objects.filter(email=email, created_at__gte=since).count() >= cls.MAX_TRIES
+
+
+class PhoneVerification(models.Model):
+    profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE, related_name="verification")
+    phone = models.CharField(max_length=10)
+    challenge = models.CharField(max_length=64, blank=True)
+    sent_at = models.DateTimeField(null=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    sends_today = models.PositiveSmallIntegerField(default=0)
+    verified_at = models.DateTimeField(null=True)

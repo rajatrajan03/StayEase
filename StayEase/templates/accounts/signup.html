@@ -2,12 +2,13 @@
 {% load auth_links %}
 {% load mobile %}
 {% block form %}<div class="compact"><div class="seg s"><a href="{% auth_link 'login' %}">Log in</a><a href="{% auth_link 'signup' %}">Sign up</a><i></i></div>
-<h1>Create your account</h1>
+<h1 aria-live="polite"><span class="tenant-copy">Find your next stay</span><span class="owner-copy">List your property</span></h1>
 <form method="POST" class="au-form">{% csrf_token %}
 <div class="pickrole">
 <label><input type="radio" name="role" value="tenant" {% if not owner_signup and request.POST.role != "owner" %}checked{% endif %}><span>{% icon "bed" %}<b>I need a room</b></span></label>
 <label><input type="radio" name="role" value="owner" {% if owner_signup or request.POST.role == "owner" %}checked{% endif %}><span>{% icon "building" %}<b>I have rooms</b></span></label></div>
 <div class="pair"><label class="in"><span>Full name</span><span class="box">{% icon "user" %}<input type="text" name="full_name" value="{{ request.POST.full_name }}" placeholder="Your name" autocomplete="name" required></span></label><label class="in"><span>Phone</span><span class="box">{% icon "phone" %}{% mobile_input request.POST.phone required=True %}</span></label></div><label class="in"><span>Email</span><span class="box">{% icon "mail" %}<input type="email" name="email" value="{{ request.POST.email }}" placeholder="you@example.com" autocomplete="username" required></span></label><label class="in"><span>Password</span><span class="box">{% icon "lock" %}<input type="password" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" data-strength required><button type="button" data-eye aria-label="Show password">{% icon "eye" %}</button></span></label>
 <div class="meter" data-n="0"><i></i><i></i><i></i><i></i></div>
+<label class="in"><span>Confirm password</span><span class="box">{% icon "lock" %}<input type="password" name="confirm_password" placeholder="Re-enter your password" autocomplete="new-password" required><button type="button" data-eye aria-label="Show password">{% icon "eye" %}</button></span></label>
 <label class="check"><input type="checkbox" name="agree_terms" required><span>I agree to the <a class="l" href="{% url 'terms' %}">Terms</a> and <a class="l" href="{% url 'privacy' %}">Privacy Policy</a></span></label>
 <button class="btn wide big">Create account</button></form></div>{% endblock %}

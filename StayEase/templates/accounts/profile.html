@@ -15,6 +15,24 @@
 <div class="two"><label class="field"><span>Email</span><input type="email" name="email" value="{{ request.user.email }}" required></label>
 <label class="field"><span>Phone</span>{% mobile_input profile.phone %}</label></div>
 <div class="navrow" style="justify-content:flex-end"><button class="btn">Save changes</button></div></form>
+{% if sms_enabled and profile.phone %}
+<section class="card">
+  <h3>Phone verification</h3>
+  {% if verification.verified_at %}<p>Verified · ending in {{ profile.phone|slice:"-4:" }}</p>
+  {% else %}
+  <p>Verify your saved number ending in {{ profile.phone|slice:"-4:" }}.</p>
+  <form method="post" action="{% url 'verify_phone' %}">{% csrf_token %}
+    <button class="btn ghost" name="action" value="send">Send SMS code</button>
+  </form>
+  {% if verification.challenge %}
+  <form method="post" action="{% url 'verify_phone' %}">{% csrf_token %}
+    <label class="field">SMS code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{4,10}" required></label>
+    <button class="btn" name="action" value="check">Verify phone</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
 <form class="fs" method="POST">{% csrf_token %}<h3><i>{% icon "lock" %}</i>Password</h3><p class="mut">At least 8 characters. Do not reuse a password from another site.</p>
 <label class="field"><span>Current password</span><input type="password" name="old_password" autocomplete="current-password" required></label>
 <div class="two"><label class="field"><span>New password</span><input type="password" name="new_password" minlength="8" autocomplete="new-password" required></label>

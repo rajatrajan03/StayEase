@@ -6,6 +6,7 @@
     function syncRoleLinks() {
       var selected = roles.querySelector('input[name="role"]:checked');
       if (!selected) return;
+      roles.closest(".au").dataset.role = selected.value;
       document.querySelectorAll('.seg.s a').forEach(function (link) {
         var url = new URL(link.href);
         if (selected.value === 'owner') url.searchParams.set('role', 'owner');
@@ -23,6 +24,7 @@
     var i = b.parentNode.querySelector('input');
     i.type = i.type === 'password' ? 'text' : 'password';
     b.classList.toggle('on');
+    b.setAttribute('aria-label', i.type === 'password' ? 'Show password' : 'Hide password');
   });
   // password strength
   var pw = document.querySelector('[data-strength]');
@@ -213,6 +215,68 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
       d.appendChild(h); d.appendChild(p); d.appendChild(row);
       document.body.appendChild(d);
       d.showModal();
+    });
+  });
+})();
+
+(function () {
+  const menu = document.querySelector('.home-menu');
+  if (menu) {
+    const header = menu.closest('header');
+    const nav = document.getElementById(menu.getAttribute('aria-controls'));
+    const close = () => menu.setAttribute('aria-expanded', 'false');
+    header.classList.add('menu-ready');
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    nav.addEventListener('click', close);
+    document.addEventListener('click', event => {
+      if (!header.contains(event.target)) close();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+  }
+
+  document.querySelectorAll('.au-form, .fs').forEach((form, formIndex) => {
+    const fields = form.elements;
+    const password = fields.new_password || fields.password;
+    const confirm = fields.confirm_password;
+    const validate = input => {
+      input.setCustomValidity('');
+      let message = '';
+      if (input.validity.valueMissing || (input.required && !input.value.trim())) {
+        message = 'Please fill in this field.';
+      } else if (input.type === 'email' && (input.validity.typeMismatch || (input.value && !input.value.split('@').pop().includes('.')))) {
+        message = 'Enter a valid email address.';
+      } else if (input.validity.patternMismatch) {
+        message = input.title || 'Check the format.';
+      } else if (input === confirm && input.value !== password.value) {
+        message = 'Passwords do not match.';
+      } else if (input.validity.tooShort || (input.value && input.value.length < input.minLength)) {
+        message = 'Use at least ' + input.minLength + ' characters.';
+      }
+      input.setCustomValidity(message);
+      input.setAttribute('aria-invalid', String(!input.validity.valid));
+      document.getElementById(input.dataset.feedback).textContent = message;
+    };
+    form.querySelectorAll('input[name="full_name"], input[type="email"], input[name="phone"], input[autocomplete="new-password"], input[name="confirm_password"]').forEach((input, index) => {
+      const label = input.closest('label');
+      if (!label) return;
+      const error = document.createElement('small');
+      error.className = 'field-error';
+      error.id = 'feedback-' + formIndex + '-' + input.name + '-' + index;
+      error.setAttribute('aria-live', 'polite');
+      label.appendChild(error);
+      input.dataset.feedback = error.id;
+      input.setAttribute('aria-describedby', error.id);
+      ['blur', 'input', 'invalid'].forEach(type => input.addEventListener(type, () => {
+        validate(input);
+        if (input === password && confirm && confirm.value && confirm.dataset.feedback) validate(confirm);
+      }));
     });
   });
 })();

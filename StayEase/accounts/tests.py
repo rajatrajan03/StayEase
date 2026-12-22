@@ -78,7 +78,7 @@ class SearchReturnTests(TestCase):
     login_url = "/login/?next=" + quote(results)
     signup_url = "/signup/?next=" + quote(results)
     credentials = {"email": "guest@example.com", "password": "Sample-Join-48!b"}
-    signup_data = {**credentials, "full_name": "Demo Guest", "phone": "9876543210",
+    signup_data = {**credentials, "confirm_password": credentials["password"], "full_name": "Demo Guest", "phone": "9876543210",
                    "role": "tenant", "agree_terms": "on"}
 
     def test_navigation_and_validation_errors(self):

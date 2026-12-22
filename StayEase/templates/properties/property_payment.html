@@ -1,10 +1,11 @@
 {% extends "dashboard/base_dashboard.html" %}
+{% load photos %}
 {% block dashboard_content %}
 <div class="head"><div><span class="eyebrow">Last step</span><h1>Publish {{ property.name }}</h1></div></div>
 <div class="formwrap"><div class="fs"><h3><i>{% icon "send" %}</i>What happens when you publish</h3>
 <ul class="tl" style="margin-top:20px"><li class="done"><b>Property saved</b><small>Your details are in.</small></li><li class="now"><b>Publish the listing</b><small>It appears in search for tenants straight away.</small></li><li><b>Add your rooms</b><small>One at a time, or a whole floor in one go.</small></li><li><b>Get booking requests</b><small>You approve who moves in.</small></li></ul>
 <div class="note">{% icon "lock" %} Online payments are not switched on yet. Publishing does not charge you anything.</div>
 <form method="POST" style="margin-top:18px">{% csrf_token %}<div class="navrow"><a class="btn ghost" href="{% url 'property_list' %}">Later</a><button class="btn">{% icon "check" %} Publish listing</button></div></form></div>
-<aside class="summary"><span class="eyebrow">Your listing</span><div class="pc pv"><div class="img">{% icon "building" 46 %}{% if property.main_image %}<img src="{{ property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}</div>
+<aside class="summary"><span class="eyebrow">Your listing</span><div class="pc pv"><div class="img">{% icon "building" 46 %}{% if property.main_image %}<img loading="lazy" decoding="async" {% photo_sizes property.main_image "card" %} src="{{ property.main_image.url }}" alt="" onerror="this.remove()">{% endif %}</div>
 <div class="body"><div><h3>{{ property.name }}</h3><div class="mut loc">{% icon "pin" %} {{ property.city|default_if_none:"" }}</div></div></div></div></aside></div>
 {% endblock %}

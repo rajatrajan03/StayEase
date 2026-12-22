@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% load photos %}
 {% block content %}
-<header class="top"><div><a class="logo" href="/">{% logo %}</a>
-<nav><a class="lk" href="#stays">Stays</a><a class="lk" href="#how">How it works</a>
+<header class="top home-top"><div><a class="logo" href="/">{% logo %}</a>
+<button type="button" class="home-menu" aria-expanded="false" aria-controls="home-links" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="home-links" aria-label="Main"><a class="lk" href="#stays">Stays</a><a class="lk" href="#how">How it works</a>
 {% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard' %}">Dashboard</a>{% else %}<a class="btn ghost" href="{% url 'login' %}">Log in</a><a class="btn" href="{% url 'signup' %}">Get started</a>{% endif %}</nav></div></header>
 <section class="hero"><div>
 <span class="badge up">PGs, hostels and rooms</span>
@@ -13,7 +15,7 @@
 <button class="btn">Search</button></form>
 {% if stats %}<div class="nums up d3"><div><b data-n="{{ stats.properties }}">{{ stats.properties }}</b><span>properties</span></div><div><b data-n="{{ stats.rooms }}">{{ stats.rooms }}</b><span>rooms</span></div><div><b data-n="{{ stats.cities }}">{{ stats.cities }}</b><span>cities</span></div></div>{% endif %}
 </div>
-<div class="art up d2"><img fetchpriority="high" src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
+<div class="art up d2"><img {% photo_sizes "rooms/aesthetic-room-decor.jpg" "hero" %} fetchpriority="high" src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
 {% if stats.rooms %}
 <a class="float f1" href="{% url 'tenant_property_list' %}">{% icon "bed" %}
 <b>{% if stats.free_seats %}{{ stats.free_seats }} seat{{ stats.free_seats|pluralize }} free{% else %}No seats free{% endif %}</b>
@@ -26,7 +28,7 @@
 </div></section>
 <section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
 {% if featured %}<div class="grid">{% for p in featured %}
-<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></div>
+<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img decoding="async" {% photo_sizes p.main_image "card" %} src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></div>
 <div class="body"><div><h3>{{ p.name }}</h3><div class="mut">{% icon "pin" %} {{ p.landmark|default_if_none:"" }}{% if p.landmark and p.city %}, {% endif %}{{ p.city|default_if_none:"" }}</div></div>
 {% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</div></a>
 {% endfor %}</div>{% else %}<div class="card empty">New stays are being added. Check back soon.</div>{% endif %}</section>

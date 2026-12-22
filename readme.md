@@ -116,3 +116,13 @@ Nothing is required for local development. In production:
 ## Author
 
 Built by [Rajat Rajan](https://github.com/rajatrajan03).
+
+### Listing photos
+
+Run `python manage.py listing_photos` from the directory containing `manage.py` to generate missing WebP sizes for existing local JPG and PNG listings. The repository includes derivatives for the sample photos. New property and room photos generate derivatives on model save. Keep the original images. New uploads require writable persistent media storage.
+
+### Optional SMS verification
+
+Run migrations before using the account settings page. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_VERIFY_SERVICE_SID` in the server environment to enable Twilio Verify for Indian mobile numbers. Keep credentials out of source control. Enable India delivery and fraud controls in Twilio and review SMS costs before enabling live traffic.
+
+Signed-in users can request a code under Settings after saving their phone number. Changing the number clears verification. Signup remains available without SMS. The app allows at most five sends per account per UTC day, at least 60 seconds apart, and five attempts per challenge within ten minutes. The tests mock the provider.

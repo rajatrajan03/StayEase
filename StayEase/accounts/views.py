@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.db.models import Count, F, Min, Q, Sum
-from . import emails, legal
+from . import emails, legal, verification
 from .phone import clean_mobile
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -19,8 +19,9 @@ from django.http import JsonResponse
 from datetime import date, timedelta
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.urls import reverse
-from .models import FailedLogin, UserProfile, PasswordResetToken, Notification
+from .models import PhoneVerification, FailedLogin, UserProfile, PasswordResetToken, Notification
 from bookings.models import Booking
 from properties.models import Property, Room
 from properties.home_cache import HOME_KEY
@@ -89,7 +90,7 @@ def _auth_destination(request):
 # SIGNUP
 def signup(request):
     if request.method == "POST":
-        full_name = request.POST.get("full_name")
+        full_name = request.POST.get("full_name", "").strip()
         try:
             phone = clean_mobile(request.POST.get("phone"))
         except ValidationError as exc:
@@ -101,6 +102,11 @@ def signup(request):
         if role not in ("owner", "tenant"):
             role = "tenant"
         try:
+            if not full_name:
+                raise ValidationError("Enter your full name.")
+            validate_email(email)
+            if password != request.POST.get("confirm_password"):
+                raise ValidationError("Passwords do not match.")
             validate_password(password or "")
         except ValidationError as e:
             messages.error(request, " ".join(e.messages))
@@ -484,6 +490,7 @@ def edit_profile(request):
         request.user.email = email
 
         try:
+            previous_phone = profile.phone
             profile.phone = clean_mobile(request.POST.get("phone"), required=False)
         except ValidationError as exc:
             messages.error(request, exc.messages[0])
@@ -498,14 +505,22 @@ def edit_profile(request):
         else:
             messages.success(request, "Changes saved successfully!")
 
-        request.user.save()
-        profile.save()
+        with transaction.atomic():
+            request.user.save()
+            profile.save()
+            if previous_phone != profile.phone:
+                PhoneVerification.objects.filter(profile=profile).update(
+                    verified_at=None, challenge="")
         if old_email and old_email.lower() != email:
             emails.email_changed(request.user, old_email)
 
         return redirect("settings")
 
+    sms_enabled = verification.enabled() and request.user.username not in DEMO_EMAILS
+    record = getattr(profile, "verification", None) if sms_enabled else None
     return render(request, "accounts/profile.html", {
+        "sms_enabled": sms_enabled,
+        "verification": record if record and record.phone == profile.phone else None,
         "profile": profile,
         "active_page": "profile"
     })

@@ -203,3 +203,8 @@ EMAIL_TIMEOUT = 10  # a slow mail server must not hang a request
 
 # One-click demo accounts: on for local development, off on the live site unless DEMO_LOGINS=1 is set.
 DEMO_LOGINS = os.getenv("DEMO_LOGINS", "0" if os.getenv("VERCEL") == "1" else "1") == "1"
+
+# Only enable paid SMS verification when all provider settings are present.
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
+TWILIO_VERIFY_SERVICE_SID = os.getenv("TWILIO_VERIFY_SERVICE_SID", "")

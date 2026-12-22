@@ -1,11 +1,12 @@
 {% extends browse_base %}
+{% load photos %}
 {% block dashboard_content %}
 <div class="hero-card"><div><span class="eyebrow">{% icon "pin" %} {{ property.city|default_if_none:"" }}</span><h1>{{ property.name }}</h1>{% if user.is_authenticated %}<p>{{ property.description|default_if_none:"" }}</p>{% endif %}</div>
 <div class="acts"><a class="btn ghost" href="{% url 'tenant_property_list' %}">All stays</a></div></div>
 {% if not user.is_authenticated and property.main_image %}
-<div class="card"><img src="{{ property.main_image.url }}" alt="{{ property.name }}" style="width:100%;max-height:360px;object-fit:cover;border-radius:12px"></div>
+<div class="card"><img decoding="async" {% photo_sizes property.main_image "wide" %} src="{{ property.main_image.url }}" alt="{{ property.name }}" style="width:100%;max-height:360px;object-fit:cover;border-radius:12px"></div>
 {% endif %}
-{% if rooms %}<div class="grid stagger">{% for room in rooms %}<div class="pc"><div class="img">{% icon "bed" %}{% if room.image %}<img src="{{ room.image.url }}" alt="{{ room.get_room_type_display }} room" loading="lazy" onerror="this.remove()">{% endif %}
+{% if rooms %}<div class="grid stagger">{% for room in rooms %}<div class="pc"><div class="img">{% icon "bed" %}{% if room.image %}<img decoding="async" {% photo_sizes room.image "card" %} src="{{ room.image.url }}" alt="{{ room.get_room_type_display }} room" loading="lazy" onerror="this.remove()">{% endif %}
 {% if room.available_seats > 0 %}<span class="badge confirmed">{{ room.available_seats }} seat{{ room.available_seats|pluralize }} free</span>{% else %}<span class="badge full">Full</span>{% endif %}</div>
 <div class="body"><h3>{% if user.is_authenticated %}Room {{ room.room_number }}{% else %}Room option {{ forloop.counter }}{% endif %}</h3><span class="price">₹{{ room.rent|floatformat:"0g" }} <small>/ month</small></span>
 <div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">{% icon "food" %} Food included</span>{% endif %}

@@ -523,3 +523,25 @@ dialog.ask .acts{justify-content:flex-end}
   .au-card:has(.alert) .alert{margin-bottom:10px;padding:9px 12px;font-size:13px}
 }
 .au-alt{text-align:center;font-size:14px;color:var(--mut);margin-top:18px}
+
+/* Role-specific signup and inline feedback */
+.au[data-role="owner"] .tenant-copy,.au[data-role="tenant"] .owner-copy{display:none}
+.au[data-role="owner"] .au-side{background:#253c35}
+.au[data-role="owner"] .au-copy em{color:#ffe2ba}
+.au .au-main .au-card:has(.pickrole),.au .au-main .au-card:has(.field-error:not(:empty)){height:auto;max-height:none;flex-shrink:0}
+.field-error{font-size:13px;color:#a33422;line-height:1.4;overflow-wrap:anywhere}
+.field-error:empty{display:none}
+.au-form .box:has([aria-invalid="true"]),.fs input[aria-invalid="true"]{border-color:#b53b28}
+.home-menu{display:none}
+@media(max-width:940px){
+  .home-top>div{flex-wrap:wrap}
+  .home-top .home-menu{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--card)}
+  .home-top nav{flex-basis:100%;display:grid;gap:6px;padding:0 0 6px}
+  .home-top nav a.lk{display:flex;align-items:center;min-height:44px}
+  .home-top.menu-ready .home-menu[aria-expanded=false]+nav{display:none}
+  #stays,#how{scroll-margin-top:82px}
+}
+@media(min-width:941px){
+  .au .au-bg{background:center / cover no-repeat url("/media/rooms/aesthetic-room-decor.jpg.960.webp")}
+  .au[data-role="owner"] .au-bg{background-image:url("/media/rooms/View_01-20200822103638797.jpg.960.webp")}
+}

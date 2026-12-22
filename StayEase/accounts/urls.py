@@ -1,10 +1,11 @@
 from django.urls import path
-from . import views
+from . import views, verification
 from django.contrib.auth import views as auth_views
 from .views import profile_view
 from .views import logout_view
 
 urlpatterns = [
+    path("settings/verify-phone/", verification.verify_phone, name="verify_phone"),
     path("", views.home, name="home"),
     path("signup/", views.signup, name="signup"),
     path("login/", views.login_view, name="login"),

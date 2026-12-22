@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block content %}<div class="au">
+{% block content %}<div class="au" data-role="{% if owner_signup or request.POST.role == 'owner' %}owner{% else %}tenant{% endif %}">
 <div class="au-side">
-<img class="au-bg" src="/media/rooms/aesthetic-room-decor.jpg" alt="">
+<div class="au-bg" aria-hidden="true"></div>
 <span class="blob b1"></span><span class="blob b2"></span>
 <a class="logo" href="/">{% logo %}</a>
-<div class="au-copy"><h2>Your next room is <em>already waiting.</em></h2><p>Verified owners, live seat availability, rent receipts and support, all in one place.</p></div>
+<div class="au-copy owner-copy"><h2>Make room for <em>new tenants.</em></h2><p>List your rooms, review booking requests and track rent in one place.</p></div>
+<div class="au-copy tenant-copy"><h2>Your next room is <em>already waiting.</em></h2><p>Verified owners, live seat availability, rent receipts and support, all in one place.</p></div>
 <div class="au-stack">
 <div class="glass g1"><span class="pip">{% icon "check" %}</span><div><b>Booking approved</b><small>Green Leaf Residency, Room 101</small></div></div>
 <div class="glass g2"><span class="pip">{% icon "receipt" %}</span><div><b>Rent received</b><small>Receipt ready to download</small></div></div>

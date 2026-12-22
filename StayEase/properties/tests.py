@@ -92,3 +92,33 @@ class SearchTests(TestCase):
         page = self.client.get(reverse("tenant_property_detail", args=[self.house.pk]))
         self.assertTemplateUsed(page, "dashboard/base_dashboard.html")
         self.assertContains(page, "View room")
+
+
+class ResponsivePhotoTests(TestCase):
+    def test_upload_produces_two_sizes_and_preserves_original(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from accounts.templatetags.photos import photo_sizes
+        from .photos import variant
+
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            buffer = BytesIO()
+            Image.new("RGB", (1500, 1000)).save(buffer, "JPEG")
+            house = Property.objects.create(owner=User.objects.create_user("image-host"),
+                name="Stay", main_image=SimpleUploadedFile("room.jpg", buffer.getvalue()))
+            photo = house.main_image
+            with photo.storage.open(photo.name) as original:
+                self.assertEqual(original.read(), buffer.getvalue())
+            for width in (480, 960):
+                with photo.storage.open(variant(photo.name, width)) as file:
+                    with Image.open(file) as image:
+                        self.assertEqual((image.format, image.width), ("WEBP", width))
+                self.assertIn(f"{width}w", photo_sizes(photo))
+
+    def test_unprocessed_images_use_original(self):
+        from accounts.templatetags.photos import photo_sizes
+        self.assertEqual(photo_sizes("rooms/no-derivatives.jpg"), "")
