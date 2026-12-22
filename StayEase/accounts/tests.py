@@ -195,3 +195,28 @@ class HomepageAvailabilityTests(TestCase):
             Room.objects.create(property=house, room_number="A", rent=100, capacity=3)
         Room.objects.create(property=self.house, room_number="B", rent=100, capacity=2)
         self.assertContains(self.client.get("/"), "5 seats free")
+
+    def test_starting_rent_uses_only_bookable_rooms(self):
+        from datetime import date
+        from bookings.models import Booking
+
+        hidden = Property.objects.create(owner=self.host, name="Hidden")
+        Room.objects.create(property=hidden, room_number="H", rent=1000, capacity=1)
+        Room.objects.create(property=self.house, room_number="A", rent=2000, capacity=1,
+                            is_available=False)
+        cheap = Room.objects.create(property=self.house, room_number="B", rent=3000, capacity=1)
+        other = Room.objects.create(property=self.house, room_number="C", rent=5500, capacity=2)
+        booking = Booking.objects.create(room=cheap, tenant=User.objects.create_user("renter"),
+                                         move_in_date=date.today(), status="confirmed")
+        with self.assertNumQueries(3):
+            page = self.client.get("/")
+        self.assertContains(page, "From ₹5,500")
+        self.assertNotContains(page, "Booking approved")
+        self.assertNotContains(page, "Move in this week")
+        with self.captureOnCommitCallbacks(execute=True):
+            other.delete()
+        self.assertNotContains(self.client.get("/"), "Monthly rent")
+        with self.captureOnCommitCallbacks(execute=True):
+            booking.status = "cancelled"
+            booking.save()
+        self.assertContains(self.client.get("/"), "From ₹3,000")

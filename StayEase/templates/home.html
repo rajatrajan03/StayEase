@@ -19,7 +19,11 @@
 <b>{% if stats.free_seats %}{{ stats.free_seats }} seat{{ stats.free_seats|pluralize }} free{% else %}No seats free{% endif %}</b>
 <br><span class="mut">Across all stays</span></a>
 {% endif %}
-<div class="float f2">{% icon "check" %} <b>Booking approved</b><br><span class="mut">Move in this week</span></div></div></section>
+{% if stats.free_seats %}
+<a class="float f2" href="{% url 'tenant_property_list' %}?sort=low">{% icon "wallet" %}
+<b>From ₹{{ stats.starting_rent|floatformat:"0g" }}</b><br><span class="mut">Monthly rent</span></a>
+{% endif %}
+</div></section>
 <section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
 {% if featured %}<div class="grid">{% for p in featured %}
 <a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></div>

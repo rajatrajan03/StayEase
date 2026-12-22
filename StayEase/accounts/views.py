@@ -5,7 +5,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.db.models import Count, F, Min, Q, Sum
-from django.db.models.functions import Greatest
 from . import emails, legal
 from .phone import clean_mobile
 from django.views.decorators.http import require_POST
@@ -41,10 +40,11 @@ def _public_listings():
             rooms = Room.objects.filter(property__in=listed, is_available=True).annotate(
                 taken=Count("bookings", filter=Q(bookings__status="confirmed"))
             )
-            # Clamp each room separately so overbooking cannot hide vacancies elsewhere.
-            stats["free_seats"] = rooms.aggregate(
-                total=Sum(Greatest(F("capacity") - F("taken"), 0), default=0)
-            )["total"]
+            # Both badges describe the same rooms with at least one free seat.
+            stats.update(rooms.filter(capacity__gt=F("taken")).aggregate(
+                free_seats=Sum(F("capacity") - F("taken"), default=0),
+                starting_rent=Min("rent"),
+            ))
     except DatabaseError:
         return None
     return featured, stats
