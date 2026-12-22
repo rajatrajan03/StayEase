@@ -104,3 +104,27 @@ class SearchReturnTests(TestCase):
     def test_signup_rejects_external_destination(self, welcome):
         response = self.client.post("/signup/?next=//example.org/", self.signup_data)
         self.assertEqual(response.url, reverse("dashboard"))
+
+
+class MobileTests(TestCase):
+    def test_invalid_signup_does_not_create_account(self):
+        for phone in ("", "123", "abcdef", "1234567890", "98765432100", "+449876543210"):
+            with self.subTest(phone=phone):
+                response = self.client.post("/signup/", {**SearchReturnTests.signup_data, "phone": phone})
+                self.assertContains(response, "10-digit Indian mobile number")
+                self.assertFalse(User.objects.exists())
+
+    @patch("accounts.views.emails.welcome")
+    def test_prefixed_signup(self, welcome):
+        response = self.client.post("/signup/", {**SearchReturnTests.signup_data, "phone": "+91 98765 43210"})
+        self.assertRedirects(response, "/dashboard/", fetch_redirect_response=False)
+        self.assertEqual(UserProfile.objects.get().phone, "9876543210")
+
+    def test_optional_profile_number(self):
+        user = User.objects.create_user(username="guest", email="guest@example.com")
+        profile, _ = UserProfile.objects.update_or_create(user=user, defaults={"phone": "9876543210"})
+        self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+        for number, expected in [("123", "9876543210"), ("+916123456789", "6123456789"), ("", "")]:
+            self.client.post("/settings/", {"phone": number, "email": user.email})
+            profile.refresh_from_db()
+            self.assertEqual(profile.phone, expected)

@@ -1,4 +1,5 @@
 {% extends "dashboard/base_dashboard.html" %}
+{% load mobile %}
 {% block dashboard_content %}
 {% with tab="account" %}<div class="head"><div><span class="eyebrow">Account</span><h1>Settings</h1></div></div>
 <div class="setgrid"><nav class="setnav">
@@ -12,7 +13,7 @@
 <div class="two"><label class="field"><span>First name</span><input type="text" name="first_name" value="{{ request.user.first_name }}" required></label>
 <label class="field"><span>Last name</span><input type="text" name="last_name" value="{{ request.user.last_name }}"></label></div>
 <div class="two"><label class="field"><span>Email</span><input type="email" name="email" value="{{ request.user.email }}" required></label>
-<label class="field"><span>Phone</span><input type="tel" name="phone" maxlength="15" value="{{ profile.phone|default_if_none:'' }}"></label></div>
+<label class="field"><span>Phone</span>{% mobile_input profile.phone %}</label></div>
 <div class="navrow" style="justify-content:flex-end"><button class="btn">Save changes</button></div></form>
 <form class="fs" method="POST">{% csrf_token %}<h3><i>{% icon "lock" %}</i>Password</h3><p class="mut">At least 8 characters. Do not reuse a password from another site.</p>
 <label class="field"><span>Current password</span><input type="password" name="old_password" autocomplete="current-password" required></label>

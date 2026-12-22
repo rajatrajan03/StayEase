@@ -1,0 +1,2 @@
+<input type="tel" name="phone" value="{{ value|default_if_none:'' }}" placeholder="98765 43210"
+       autocomplete="tel" pattern="{{ pattern }}" title="{{ hint }}"{% if required %} required{% endif %}>

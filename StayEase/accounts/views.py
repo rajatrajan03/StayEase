@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
 from django.db.models import Count, Min, Sum
 from . import emails, legal
+from .phone import clean_mobile
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from .demo import DEMO_EMAILS
@@ -80,7 +81,11 @@ def _auth_destination(request):
 def signup(request):
     if request.method == "POST":
         full_name = request.POST.get("full_name")
-        phone = request.POST.get("phone")
+        try:
+            phone = clean_mobile(request.POST.get("phone"))
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return render(request, "accounts/signup.html")
         email = (request.POST.get("email") or "").strip().lower()
         password = request.POST.get("password")
         role = request.POST.get("role") or "tenant"
@@ -469,7 +474,11 @@ def edit_profile(request):
         old_email = request.user.email
         request.user.email = email
 
-        profile.phone = request.POST.get("phone")
+        try:
+            profile.phone = clean_mobile(request.POST.get("phone"), required=False)
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+            return redirect("settings")
 
         # =============================
         # 🔹 Profile Image Upload
