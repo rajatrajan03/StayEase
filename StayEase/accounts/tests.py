@@ -146,3 +146,12 @@ class RoleNavigationTests(TestCase):
         page = self.client.post("/signup/", {"role": "owner", "phone": "123"})
         self.assertContains(page, 'href="/login/?role=owner"')
         self.assertContains(page, 'value="owner" checked')
+
+
+class AuthNavigationTests(TestCase):
+    def test_home_link_on_auth_pages(self):
+        for route in ("login", "signup", "forgot_password"):
+            with self.subTest(route=route):
+                page = self.client.get(reverse(route))
+                self.assertContains(page, f'class="au-mlogo" href="{reverse("home")}"')
+                self.assertContains(page, "Back to Home")

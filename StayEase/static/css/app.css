@@ -366,7 +366,11 @@ svg.i{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:
 @media(max-width:940px){
 .au{grid-template-columns:minmax(0,1fr)}.au-side{display:none}
 .au-main{justify-content:flex-start;padding:28px 14px 40px}
-.au-mlogo{display:flex;margin:6px 0 4px}
+.au-mlogo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;max-width:440px;min-height:44px;gap:6px}
+.au-main:has(.compact) .au-mlogo{max-width:470px}
+.au-mlogo .logo .wm{font-size:20px}
+.au-back{font-size:14px;font-weight:600;color:var(--pri2)}
+.au-mlogo:hover .au-back,.au-mlogo:focus-visible .au-back{text-decoration:underline}
 .au-card{padding:22px 18px;border-radius:26px}
 .phead{margin-top:-52px}.phead .who{padding-top:6px;flex-basis:100%}.phead>.btn{margin-top:0}
 }
@@ -388,7 +392,7 @@ svg.i{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:
 .au:has(.compact){height:100vh;height:100dvh;min-height:560px}
 .au:has(.compact) .au-main{overflow-x:hidden;overflow-y:auto;justify-content:safe center}
 .au:has(.compact) .au-stack{display:none}
-@media(max-width:940px){.au:has(.compact){height:auto}.au:has(.compact) .au-mlogo{display:none}.au-card:has(.compact){padding:18px 15px}.compact .pickrole span{gap:7px;padding:10px 8px}.compact .pickrole b{font-size:12.5px}}
+@media(max-width:940px){.au:has(.compact){height:auto}.au-card:has(.compact){padding:18px 15px}.compact .pickrole span{gap:7px;padding:10px 8px}.compact .pickrole b{font-size:12.5px}}
 
 /* ---------- 404 */
 .lost{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:30px}

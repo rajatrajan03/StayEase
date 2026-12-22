@@ -10,7 +10,12 @@
 <div class="glass g2"><span class="pip">{% icon "receipt" %}</span><div><b>Rent received</b><small>Receipt ready to download</small></div></div>
 <div class="glass g3"><span class="pip">{% icon "wrench" %}</span><div><b>Issue resolved</b><small>Wifi is back up</small></div></div>
 </div></div>
-<div class="au-main"><a class="logo au-mlogo" href="/">{% logo %}</a><div class="au-card">
+<div class="au-main">
+<a class="au-mlogo" href="{% url 'home' %}">
+  <span class="logo">{% logo %}</span>
+  <span class="au-back">Back to Home</span>
+</a>
+<div class="au-card">
 {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block form %}{% endblock %}
 </div><p class="au-legal">{% icon "lock" %} Secured with encryption. <a href="{% url 'terms' %}">Terms</a> and <a href="{% url 'privacy' %}">Privacy</a></p></div>
