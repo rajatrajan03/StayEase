@@ -29,14 +29,17 @@ def home(request):
     try:
         listed = Property.objects.filter(is_active=True, is_paid_listing=True)
         featured = list(listed.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).order_by("id")[:6])
-        stats = {
-            "properties": listed.count(),
-            "rooms": Room.objects.filter(property__in=listed).count(),
-            "cities": listed.exclude(city__isnull=True).values("city").distinct().count(),
-        }
+        stats = listed.aggregate(
+            properties=Count("pk", distinct=True),
+            rooms=Count("rooms"),
+            cities=Count("city", distinct=True),
+        )
     except DatabaseError:
         pass
-    return render(request, "home.html", {"featured": featured, "stats": stats})
+    is_owner = request.user.is_authenticated and getattr(
+        getattr(request.user, "userprofile", None), "role", None
+    ) == "owner"
+    return render(request, "home.html", {"featured": featured, "stats": stats, "is_owner": is_owner})
 
 
 @require_POST
@@ -102,7 +105,7 @@ def signup(request):
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         emails.welcome(user, request.build_absolute_uri(reverse("dashboard")))
         return redirect("dashboard")
-    return render(request, "accounts/signup.html")
+    return render(request, "accounts/signup.html", {"owner_signup": request.GET.get("role") == "owner"})
 
 # LOGIN
 def login_view(request):

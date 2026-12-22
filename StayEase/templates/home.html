@@ -13,7 +13,7 @@
 <button class="btn">Search</button></form>
 {% if stats %}<div class="nums up d3"><div><b data-n="{{ stats.properties }}">{{ stats.properties }}</b><span>properties</span></div><div><b data-n="{{ stats.rooms }}">{{ stats.rooms }}</b><span>rooms</span></div><div><b data-n="{{ stats.cities }}">{{ stats.cities }}</b><span>cities</span></div></div>{% endif %}
 </div>
-<div class="art up d2"><img src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
+<div class="art up d2"><img fetchpriority="high" src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
 <div class="float f1">{% icon "bed" %} <b>2 seats left</b><br><span class="mut">Room 102</span></div>
 <div class="float f2">{% icon "check" %} <b>Booking approved</b><br><span class="mut">Move in this week</span></div></div></section>
 <section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
@@ -27,7 +27,9 @@
 <div class="card rv"><div class="ico">{% icon "send" %}</div><h3>Request</h3><p class="mut">Pick your move-in date and send a request. You can withdraw it any time before approval.</p></div>
 <div class="card rv"><div class="ico">{% icon "key" %}</div><h3>Move in</h3><p class="mut">The owner approves, your seat is locked and you get a notification.</p></div>
 </div></section>
-<div style="padding:0 20px"><div class="cta rv"><h2>Have a room to rent out?</h2><p>List your property, add rooms and approve tenants from one dashboard.</p><a class="btn" href="{% url 'signup' %}">List your property</a></div></div>
+{% if not user.is_authenticated or is_owner %}
+<div style="padding:0 20px"><div class="cta rv"><h2>Have a room to rent out?</h2><p>List your property, add rooms and approve tenants from one dashboard.</p><a class="btn" href="{% if is_owner %}{% url 'add_property' %}{% else %}{% url 'signup' %}?role=owner{% endif %}">List your property</a></div></div>
+{% endif %}
 <footer class="foot"><span>&copy; {% now "Y" %} StayEase. All rights reserved.</span><span><a href="{% url 'terms' %}">Terms</a> &nbsp; <a href="{% url 'privacy' %}">Privacy</a></span></footer>
 <script>
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
