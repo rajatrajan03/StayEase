@@ -1,3 +1,4 @@
+from urllib.parse import quote
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -70,3 +71,36 @@ class HomeTests(TestCase):
             self.assertEqual(response.status_code, 200)
             response.close()
             init.assert_not_called()
+
+
+class SearchReturnTests(TestCase):
+    results = "/properties/browse/?q=New%20Delhi&max=8000&type=shared&gender=any&food=1&sort=low&page=2"
+    login_url = "/login/?next=" + quote(results)
+    signup_url = "/signup/?next=" + quote(results)
+    credentials = {"email": "guest@example.com", "password": "Sample-Join-48!b"}
+    signup_data = {**credentials, "full_name": "Demo Guest", "phone": "9876543210",
+                   "role": "tenant", "agree_terms": "on"}
+
+    def test_navigation_and_validation_errors(self):
+        page = self.client.get(self.results)
+        for url in (self.login_url, self.signup_url):
+            self.assertContains(page, f'href="{url}"')
+        self.assertContains(self.client.get(self.login_url), f'href="{self.signup_url}"')
+        retry = self.client.post(self.signup_url, {"password": "1"})
+        self.assertContains(retry, f'href="{self.login_url}"')
+        self.assertContains(retry, '<form method="POST" class="au-form">')
+
+    def test_login_returns_to_search(self):
+        User.objects.create_user(username=self.credentials["email"], **self.credentials)
+        response = self.client.post(self.login_url, self.credentials)
+        self.assertEqual(response.url, self.results)
+
+    @patch("accounts.views.emails.welcome")
+    def test_signup_returns_to_search(self, welcome):
+        response = self.client.post(self.signup_url, self.signup_data)
+        self.assertEqual(response.url, self.results)
+
+    @patch("accounts.views.emails.welcome")
+    def test_signup_rejects_external_destination(self, welcome):
+        response = self.client.post("/signup/?next=//example.org/", self.signup_data)
+        self.assertEqual(response.url, reverse("dashboard"))

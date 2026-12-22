@@ -67,6 +67,15 @@ def demo_login(request, role):
     return redirect("dashboard")
 
 
+def _auth_destination(request):
+    destination = request.GET.get("next", "")
+    if destination.startswith("/") and url_has_allowed_host_and_scheme(
+        destination, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return destination
+    return None
+
+
 # SIGNUP
 def signup(request):
     if request.method == "POST":
@@ -112,11 +121,12 @@ def signup(request):
         user = authenticate(request, username=email, password=password)
         if user is None:
             messages.success(request, "Account created successfully. Please log in.")
-            return redirect("login")
+            destination = _auth_destination(request)
+            return redirect(reverse("login", query={"next": destination} if destination else None))
 
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         emails.welcome(user, request.build_absolute_uri(reverse("dashboard")))
-        return redirect("dashboard")
+        return redirect(_auth_destination(request) or "dashboard")
     return render(request, "accounts/signup.html", {"owner_signup": request.GET.get("role") == "owner"})
 
 # LOGIN
@@ -143,10 +153,7 @@ def login_view(request):
         if user is not None:
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             FailedLogin.objects.filter(email=email).delete()
-            nxt = request.GET.get("next")
-            if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
-                return redirect(nxt)
-            return redirect("dashboard")
+            return redirect(_auth_destination(request) or "dashboard")
         else:
             FailedLogin.objects.create(email=email[:254])
             messages.error(request, "Invalid email or password")
