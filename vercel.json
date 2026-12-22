@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "git": { "deploymentEnabled": { "stayease-batch": false } },
   "builds": [
     {
       "src": "api/index.py",

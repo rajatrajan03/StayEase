@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib import messages
@@ -21,21 +22,32 @@ from django.urls import reverse
 from .models import FailedLogin, UserProfile, PasswordResetToken, Notification
 from bookings.models import Booking
 from properties.models import Property, Room
+from properties.home_cache import HOME_KEY
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
 # HOME
-def home(request):
-    featured, stats = [], {}
+def _public_listings():
     try:
         listed = Property.objects.filter(is_active=True, is_paid_listing=True)
-        featured = list(listed.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).order_by("id")[:6])
+        featured = list(listed.only("name", "landmark", "city", "main_image").annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).order_by("id")[:6])
         stats = listed.aggregate(
             properties=Count("pk", distinct=True),
             rooms=Count("rooms"),
             cities=Count("city", distinct=True),
         )
     except DatabaseError:
-        pass
+        return None
+    return featured, stats
+
+
+def home(request):
+    # Keep navigation and session data out of the shared listing cache.
+    listings = cache.get(HOME_KEY)
+    if listings is None:
+        listings = _public_listings()
+        if listings is not None:
+            cache.set(HOME_KEY, listings, timeout=30)
+    featured, stats = listings or ([], {})
     is_owner = request.user.is_authenticated and getattr(
         getattr(request.user, "userprofile", None), "role", None
     ) == "owner"
