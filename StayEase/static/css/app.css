@@ -568,3 +568,6 @@ button.submitting::after{content:"";display:inline-block;width:1em;height:1em;ma
     linear-gradient(var(--soft),var(--soft)) 16px 50px/74% 11px no-repeat,
     linear-gradient(var(--line),var(--line)) 16px 83px/38% 15px no-repeat,var(--card)
 }
+
+.room-action .btn{width:100%;justify-content:center;min-height:44px}
+.room-action .btn:disabled{background:#eee9e3;color:#685e56;opacity:1;box-shadow:none}

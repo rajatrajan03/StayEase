@@ -1,7 +1,8 @@
 from datetime import date
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
+from django.core.cache import cache
 from django.urls import reverse
 
 from bookings.models import Booking
@@ -64,7 +65,7 @@ class SearchTests(TestCase):
         with self.assertNumQueries(2):
             page = self.client.get(reverse("tenant_property_detail", args=[self.house.pk]))
         for value in ["Garden Stay", "Delhi", "house.jpg", "guest.jpg", "Wifi", "AC",
-                      "1 seat free", "5,500", "Log in to book"]:
+                      "1 seat free", "5,500", "Book now"]:
             self.assertContains(page, value)
         for value in [self.owner.email, self.house.address, room.room_number]:
             self.assertNotContains(page, value)
@@ -77,8 +78,8 @@ class SearchTests(TestCase):
         booking.status = "confirmed"
         booking.save()
         page = self.client.get(url)
-        self.assertContains(page, "Full")
-        self.assertNotContains(page, "Log in to book")
+        self.assertContains(page, 'disabled>Full</button>')
+        self.assertNotContains(page, "Book now")
 
     def test_private_listings_are_hidden(self):
         url = reverse("tenant_property_detail", args=[self.house.pk])
@@ -122,3 +123,23 @@ class ResponsivePhotoTests(TestCase):
     def test_unprocessed_images_use_original(self):
         from accounts.templatetags.photos import photo_sizes
         self.assertEqual(photo_sizes("rooms/no-derivatives.jpg"), "")
+
+
+class PublicSearchCacheTests(TransactionTestCase):
+    def test_query_count_pagination_and_invalidation(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        owner = User.objects.create_user("host")
+        for i in range(13):
+            house = Property.objects.create(owner=owner, name=f"Stay {i}", city="Delhi",
+                                            is_active=True, is_paid_listing=True)
+        url = reverse("tenant_property_list")
+        with self.assertNumQueries(1):
+            page = self.client.get(url, {"q": "Delhi"})
+        self.assertTrue(page.context["page"].has_next())
+        with self.assertNumQueries(0):
+            self.client.get(url, {"q": "Delhi"})
+        self.assertContains(self.client.get(url, {"q": "Delhi", "page": 2}), "Stay 12")
+        self.assertNotContains(self.client.get(url, {"q": "Mumbai"}), "Stay 0")
+        house.delete()
+        self.assertFalse(self.client.get(url, {"q": "Delhi"}).context["page"].has_next())

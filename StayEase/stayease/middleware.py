@@ -79,7 +79,7 @@ class BootstrapMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if os.getenv("VERCEL") == "1":
+        if os.getenv("VERCEL") == "1" and not request.path_info.startswith(("/media/rooms/", "/media/properties/")):
             try:
                 ensure_database()
             except (OperationalError, InterfaceError):

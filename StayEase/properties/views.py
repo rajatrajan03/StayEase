@@ -3,7 +3,11 @@ from django.http import Http404
 from django.urls import reverse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Q, Window
+from django.db import connection
+from django.core.cache import cache
+from hashlib import sha256
+from uuid import uuid4
 from .availability import listing_cards
 from .models import Property, Room, SavedProperty
 from django.core.paginator import Paginator
@@ -221,7 +225,24 @@ def tenant_property_list(request):
     rent = F("min_rent")
     ordering = {"low": rent.asc(nulls_last=True), "high": rent.desc(nulls_last=True)}
     qs = qs.order_by(ordering.get(sort, "id"), "id")
-    page = Paginator(qs, 12).get_page(g.get("page"))
+    # Cache public first-page data only. Navigation and saved rooms stay request-specific.
+    first = g.get("page", "1") == "1"
+    key = None
+    if first and not request.user.is_authenticated and not connection.in_atomic_block:
+        generation = cache.get_or_set("browse:generation", lambda: uuid4().hex, 60)
+        filters = repr((q, max_rent, sort, room_type, gender, food))
+        key = f"browse:{generation}:" + sha256(filters.encode()).hexdigest()
+    if first:
+        rows = cache.get(key) if key else None
+        if rows is None:
+            rows = list(qs.annotate(result_count=Window(Count("pk")))[:12])
+            if key:
+                cache.set(key, rows, 15)
+        paginator = Paginator(rows, 12)
+        paginator.count = rows[0].result_count if rows else 0
+        page = paginator.page(1)
+    else:
+        page = Paginator(qs, 12).get_page(g.get("page"))
     params = g.copy()
     params.pop("page", None)
     signed_in = request.user.is_authenticated

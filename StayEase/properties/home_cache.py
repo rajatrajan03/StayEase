@@ -15,4 +15,4 @@ HOME_KEY = "home:public-listings:v2"
 @receiver(post_delete, sender=Property)
 @receiver(post_delete, sender=Room)
 def invalidate_listings(using, **kwargs):
-    transaction.on_commit(lambda: cache.delete(HOME_KEY), using=using)
+    transaction.on_commit(lambda: cache.delete_many([HOME_KEY, "browse:generation"]), using=using)

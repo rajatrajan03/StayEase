@@ -11,12 +11,14 @@
 <div class="body"><h3>{% if user.is_authenticated %}Room {{ room.room_number }}{% else %}Room option {{ forloop.counter }}{% endif %}</h3><span class="price">₹{{ room.rent|floatformat:"0g" }} <small>/ month</small></span>
 <div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">{% icon "food" %} Food included</span>{% endif %}
 {% for amenity in room.public_amenities %}<span class="chip">{{ amenity }}</span>{% endfor %}</div>
-<div><div class="seats"><i style="width:{% widthratio room.confirmed room.capacity 100 %}%"></i></div><small class="mut">{{ room.confirmed }} of {{ room.capacity }} seats taken</small></div>
-<div class="acts">
+<div style="margin-top:auto"><div class="seats"><i style="width:{% widthratio room.confirmed room.capacity 100 %}%"></i></div><small class="mut">{{ room.confirmed }} of {{ room.capacity }} seat{{ room.capacity|pluralize }} taken</small></div>
+<div class="room-action">
 {% if user.is_authenticated %}
-<a class="btn sm" href="{{ room.detail_url }}">View room</a>
+<a class="btn" href="{{ room.detail_url }}">View room</a>
 {% elif room.available_seats > 0 %}
-<a class="btn sm" href="{% url 'login' %}?next={{ room.detail_url|urlencode }}">Log in to book</a>
+<a class="btn" href="{% url 'login' %}?next={{ room.detail_url|urlencode }}">Book now</a>
+{% else %}
+<button type="button" class="btn" disabled>Full</button>
 {% endif %}
 </div></div></div>{% endfor %}</div>{% else %}<div class="card empty"><div class="ico">{% icon "bed" %}</div>No rooms have been added here yet.</div>{% endif %}
 {% endblock %}
