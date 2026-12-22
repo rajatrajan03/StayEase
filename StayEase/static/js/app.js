@@ -1,5 +1,21 @@
 (function () {
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Keep the signup choice in the tab links, including changes before submission.
+  var roles = document.querySelector('.pickrole');
+  if (roles) {
+    function syncRoleLinks() {
+      var selected = roles.querySelector('input[name="role"]:checked');
+      if (!selected) return;
+      document.querySelectorAll('.seg.s a').forEach(function (link) {
+        var url = new URL(link.href);
+        if (selected.value === 'owner') url.searchParams.set('role', 'owner');
+        else url.searchParams.delete('role');
+        link.href = url.href;
+      });
+    }
+    roles.addEventListener('change', syncRoleLinks);
+    window.addEventListener('pageshow', syncRoleLinks);
+  }
   // password show / hide
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-eye]');

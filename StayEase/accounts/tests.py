@@ -128,3 +128,21 @@ class MobileTests(TestCase):
             self.client.post("/settings/", {"phone": number, "email": user.email})
             profile.refresh_from_db()
             self.assertEqual(profile.phone, expected)
+
+
+class RoleNavigationTests(TestCase):
+    def test_owner_round_trip_with_filters(self):
+        query = "?next=/properties/browse/%3Fmax%3D6000&role=owner"
+        page = self.client.get("/signup/" + query)
+        self.assertContains(page, 'href="/login/' + query.replace("&", "&amp;") + '"')
+        login = self.client.get("/login/" + query)
+        self.assertContains(login, 'href="/signup/' + query.replace("&", "&amp;") + '"')
+        self.assertContains(page, 'value="owner" checked')
+
+    def test_posted_role_wins_after_validation_error(self):
+        page = self.client.post("/signup/?role=owner", {"role": "tenant", "phone": "123"})
+        self.assertContains(page, 'href="/login/"')
+        self.assertContains(page, 'value="tenant" checked')
+        page = self.client.post("/signup/", {"role": "owner", "phone": "123"})
+        self.assertContains(page, 'href="/login/?role=owner"')
+        self.assertContains(page, 'value="owner" checked')

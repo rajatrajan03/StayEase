@@ -1,5 +1,6 @@
 {% extends "accounts/_auth.html" %}
-{% block form %}<div class="compact"><div class="seg l"><a href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Log in</a><a href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Sign up</a><i></i></div>
+{% load auth_links %}
+{% block form %}<div class="compact"><div class="seg l"><a href="{% auth_link 'login' %}">Log in</a><a href="{% auth_link 'signup' %}">Sign up</a><i></i></div>
 {% if updated_for %}<div class="done-box"><span>{% icon "check" %}</span><div><b>Password updated</b><small>Log in with your new password.</small></div></div>
 {% else %}<h1>Welcome back</h1><p class="mut sub">Good to see you again.</p>{% endif %}
 <form method="POST" class="au-form">{% csrf_token %}
@@ -10,4 +11,4 @@
 <div class="roles">
 <form method="POST" action="{% url 'demo_login' 'owner' %}">{% csrf_token %}<button class="role"><span class="pip">{% icon "building" %}</span><b>Owner demo</b><small>Manage buildings and rent</small></button></form>
 <form method="POST" action="{% url 'demo_login' 'tenant' %}">{% csrf_token %}<button class="role"><span class="pip">{% icon "bed" %}</span><b>Tenant demo</b><small>Book a room, pay rent</small></button></form>
-</div>{% else %}<p class="au-alt">New to StayEase? <a class="l" href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">Create a free account</a></p>{% endif %}</div>{% endblock %}
+</div>{% else %}<p class="au-alt">New to StayEase? <a class="l" href="{% auth_link 'signup' %}">Create a free account</a></p>{% endif %}</div>{% endblock %}
