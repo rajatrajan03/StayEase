@@ -14,7 +14,11 @@
 {% if stats %}<div class="nums up d3"><div><b data-n="{{ stats.properties }}">{{ stats.properties }}</b><span>properties</span></div><div><b data-n="{{ stats.rooms }}">{{ stats.rooms }}</b><span>rooms</span></div><div><b data-n="{{ stats.cities }}">{{ stats.cities }}</b><span>cities</span></div></div>{% endif %}
 </div>
 <div class="art up d2"><img fetchpriority="high" src="/media/rooms/aesthetic-room-decor.jpg" alt="A furnished StayEase room">
-<div class="float f1">{% icon "bed" %} <b>2 seats left</b><br><span class="mut">Room 102</span></div>
+{% if stats.rooms %}
+<a class="float f1" href="{% url 'tenant_property_list' %}">{% icon "bed" %}
+<b>{% if stats.free_seats %}{{ stats.free_seats }} seat{{ stats.free_seats|pluralize }} free{% else %}No seats free{% endif %}</b>
+<br><span class="mut">Across all stays</span></a>
+{% endif %}
 <div class="float f2">{% icon "check" %} <b>Booking approved</b><br><span class="mut">Move in this week</span></div></div></section>
 <section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
 {% if featured %}<div class="grid">{% for p in featured %}

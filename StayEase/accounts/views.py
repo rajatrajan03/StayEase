@@ -4,7 +4,8 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
-from django.db.models import Count, Min, Sum
+from django.db.models import Count, F, Min, Q, Sum
+from django.db.models.functions import Greatest
 from . import emails, legal
 from .phone import clean_mobile
 from django.views.decorators.http import require_POST
@@ -36,6 +37,14 @@ def _public_listings():
             rooms=Count("rooms"),
             cities=Count("city", distinct=True),
         )
+        if stats["rooms"]:
+            rooms = Room.objects.filter(property__in=listed, is_available=True).annotate(
+                taken=Count("bookings", filter=Q(bookings__status="confirmed"))
+            )
+            # Clamp each room separately so overbooking cannot hide vacancies elsewhere.
+            stats["free_seats"] = rooms.aggregate(
+                total=Sum(Greatest(F("capacity") - F("taken"), 0), default=0)
+            )["total"]
     except DatabaseError:
         return None
     return featured, stats

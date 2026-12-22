@@ -155,3 +155,43 @@ class AuthNavigationTests(TestCase):
                 page = self.client.get(reverse(route))
                 self.assertContains(page, f'class="au-mlogo" href="{reverse("home")}"')
                 self.assertContains(page, "Back to Home")
+
+
+class HomepageAvailabilityTests(TestCase):
+    def setUp(self):
+        cache.delete(HOME_KEY)
+        self.addCleanup(cache.delete, HOME_KEY)
+        self.host = User.objects.create_user("availability-host")
+        self.house = Property.objects.create(owner=self.host, name="Stay", is_active=True,
+                                             is_paid_listing=True)
+
+    def test_empty_and_unavailable_rooms(self):
+        self.assertNotContains(self.client.get("/"), "Across all stays")
+        with self.captureOnCommitCallbacks(execute=True):
+            Room.objects.create(property=self.house, room_number="A", rent=100, capacity=3,
+                                is_available=False)
+        self.assertContains(self.client.get("/"), "No seats free")
+
+    def test_booking_status_changes_refresh_cached_total(self):
+        from datetime import date
+        from bookings.models import Booking
+
+        room = Room.objects.create(property=self.house, room_number="A", rent=100, capacity=1)
+        booking = Booking.objects.create(room=room, tenant=User.objects.create_user("guest"),
+                                         move_in_date=date.today())
+        self.assertContains(self.client.get("/"), "1 seat free")
+        with self.assertNumQueries(0):
+            self.assertContains(self.client.get("/"), "1 seat free")
+        for status, text in [("confirmed", "No seats free"), ("cancelled", "1 seat free")]:
+            with self.captureOnCommitCallbacks(execute=True):
+                booking.status = status
+                booking.save()
+            self.assertContains(self.client.get("/"), text)
+
+    def test_only_active_paid_listings_count(self):
+        for i, (active, paid) in enumerate([(True, True), (True, False), (False, True)]):
+            house = Property.objects.create(owner=self.host, name=str(i), is_active=active,
+                                            is_paid_listing=paid)
+            Room.objects.create(property=house, room_number="A", rent=100, capacity=3)
+        Room.objects.create(property=self.house, room_number="B", rent=100, capacity=2)
+        self.assertContains(self.client.get("/"), "5 seats free")

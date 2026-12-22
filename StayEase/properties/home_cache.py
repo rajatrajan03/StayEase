@@ -5,9 +5,11 @@ from django.dispatch import receiver
 
 from .models import Property, Room
 
-HOME_KEY = "home:public-listings:v1"
+HOME_KEY = "home:public-listings:v2"
 
 
+@receiver(post_save, sender="bookings.Booking")
+@receiver(post_delete, sender="bookings.Booking")
 @receiver(post_save, sender=Property)
 @receiver(post_save, sender=Room)
 @receiver(post_delete, sender=Property)
