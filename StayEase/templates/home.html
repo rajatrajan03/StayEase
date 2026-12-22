@@ -28,7 +28,7 @@
 </div></section>
 <section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
 {% if featured %}<div class="grid">{% for p in featured %}
-<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img decoding="async" {% photo_sizes p.main_image "card" %} src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}<span class="badge">{{ p.room_count }} room{{ p.room_count|pluralize }}</span></div>
+<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img decoding="async" {% photo_sizes p.main_image "card" %} src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}{% include "properties/_availability.html" %}</div>
 <div class="body"><div><h3>{{ p.name }}</h3><div class="mut">{% icon "pin" %} {{ p.landmark|default_if_none:"" }}{% if p.landmark and p.city %}, {% endif %}{{ p.city|default_if_none:"" }}</div></div>
 {% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</div></a>
 {% endfor %}</div>{% else %}<div class="card empty">New stays are being added. Check back soon.</div>{% endif %}</section>

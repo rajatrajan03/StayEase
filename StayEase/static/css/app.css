@@ -264,7 +264,6 @@ svg.i{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:
 
 
 /* ================= polish: logo, auth, cards, motion */
-@view-transition{navigation:auto}
 .logo{gap:11px}
 .logo i.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#d1805f,#a5573a);color:#fff8f0;display:grid;place-items:center;box-shadow:0 10px 20px -10px rgba(165,87,58,.9),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .logo:hover i.mark{transform:rotate(-8deg) scale(1.06)}
@@ -544,4 +543,28 @@ dialog.ask .acts{justify-content:flex-end}
 @media(min-width:941px){
   .au .au-bg{background:center / cover no-repeat url("/media/rooms/aesthetic-room-decor.jpg.960.webp")}
   .au[data-role="owner"] .au-bg{background-image:url("/media/rooms/View_01-20200822103638797.jpg.960.webp")}
+}
+
+.browse-back{display:inline-block;margin-bottom:12px;font-size:14px}
+.pc .img .badge.pending{background:var(--warnbg);color:var(--warn)}
+.submitting{pointer-events:none;cursor:progress}
+button.submitting::after{content:"";display:inline-block;width:1em;height:1em;margin-inline-start:.45em;vertical-align:middle;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:se-spin .7s linear infinite}
+.save button.submitting svg{display:none}
+.save button.submitting::after{margin:0}
+@keyframes se-spin{to{transform:rotate(1turn)}}
+.loading-results{pointer-events:none;cursor:progress}
+.loading-results .pc>*{visibility:hidden}
+.loading-results .pc,.pc .img.loading-photo,.art.loading-photo>img{
+  background:linear-gradient(105deg,var(--soft) 30%,var(--card) 45%,var(--soft) 60%);
+  background-size:250% 100%;animation:se-shimmer 1.4s linear infinite
+}
+@keyframes se-shimmer{from{background-position:100% 0}to{background-position:-75% 0}}
+@media(prefers-reduced-motion:reduce){
+  button.submitting::after,.loading-results .pc,.pc .img.loading-photo,.art.loading-photo>img{animation:none}
+}
+.loading-results .pc::after{
+  content:"";position:absolute;inset:auto 0 0;height:120px;
+  background:linear-gradient(var(--line),var(--line)) 16px 20px/58% 16px no-repeat,
+    linear-gradient(var(--soft),var(--soft)) 16px 50px/74% 11px no-repeat,
+    linear-gradient(var(--line),var(--line)) 16px 83px/38% 15px no-repeat,var(--card)
 }

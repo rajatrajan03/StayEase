@@ -25,13 +25,14 @@ from .models import PhoneVerification, FailedLogin, UserProfile, PasswordResetTo
 from bookings.models import Booking
 from properties.models import Property, Room
 from properties.home_cache import HOME_KEY
+from properties.availability import listing_cards
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
 # HOME
 def _public_listings():
     try:
         listed = Property.objects.filter(is_active=True, is_paid_listing=True)
-        featured = list(listed.only("name", "landmark", "city", "main_image").annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).order_by("id")[:6])
+        featured = list(listing_cards(listed.only("name", "landmark", "city", "main_image")).order_by("id")[:6])
         stats = listed.aggregate(
             properties=Count("pk", distinct=True),
             rooms=Count("rooms"),
@@ -265,6 +266,8 @@ def dashboard(request):
 def forgot_password(request):
     if request.method == "POST":
         email = (request.POST.get("email") or "").strip()
+        # Keep the browsing context in this browser, out of the reset email.
+        request.session["reset_return"] = {"email": email.lower(), "next": _auth_destination(request)}
         user = User.objects.filter(email__iexact=email).first() if email else None
         recently = user and PasswordResetToken.objects.filter(user=user, created_at__gte=now() - timedelta(minutes=2)).exists()
         if user and not recently and user.username not in DEMO_EMAILS:
@@ -298,6 +301,9 @@ def reset_password(request, token):
         FailedLogin.objects.filter(email=(user.email or "").lower()).delete()
         emails.password_changed(user, request.build_absolute_uri(reverse("login")))
         request.session["password_updated_for"] = user.email
+        context = request.session.pop("reset_return", {})
+        if context.get("email") == user.email.lower() and context.get("next"):
+            return redirect(reverse("login", query={"next": context["next"]}))
         return redirect("login")
     return render(request, "accounts/reset_password.html")
 

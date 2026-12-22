@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load auth_links %}
 {% block content %}<div class="au" data-role="{% if owner_signup or request.POST.role == 'owner' %}owner{% else %}tenant{% endif %}">
 <div class="au-side">
 <div class="au-bg" aria-hidden="true"></div>
@@ -17,6 +18,8 @@
   <span class="au-back">Back to Home</span>
 </a>
 <div class="au-card">
+{% browsing_return as previous %}
+{% if previous %}<a class="l browse-back" href="{{ previous }}">← Back to browsing</a>{% endif %}
 {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
 {% block form %}{% endblock %}
 </div><p class="au-legal">{% icon "lock" %} Secured with encryption. <a href="{% url 'terms' %}">Terms</a> and <a href="{% url 'privacy' %}">Privacy</a></p></div>

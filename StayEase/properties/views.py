@@ -1,8 +1,10 @@
 from datetime import date
 from django.http import Http404
+from django.urls import reverse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Min, Q
+from django.db.models import Count, F, Q
+from .availability import listing_cards
 from .models import Property, Room, SavedProperty
 from django.core.paginator import Paginator
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -153,7 +155,7 @@ def property_detail(request, pk):
         ).count()
 
         room.confirmed = confirmed_count
-        room.available_seats = room.capacity - confirmed_count
+        room.available_seats = max(0, room.capacity - confirmed_count) if room.is_available else 0
 
     return render(request, "properties/property_detail.html", {
         "property": property_obj,
@@ -186,6 +188,16 @@ def property_payment(request, pk):
         "property": property_obj
     })
     
+def _search_suffix(request):
+    # Only carry search fields, never a caller-supplied return URL.
+    keys = ("q", "max", "type", "gender", "food", "sort", "page")
+    params = request.GET.copy()
+    for key in list(params):
+        if key not in keys:
+            del params[key]
+    return "?" + params.urlencode() if params else ""
+
+
 def tenant_property_list(request):
     g = request.GET
     q, max_rent, sort = g.get("q", "").strip(), g.get("max", "").strip(), g.get("sort", "")
@@ -205,14 +217,17 @@ def tenant_property_list(request):
         rooms, narrowed = rooms.filter(rent__lte=int(max_rent)), True
     if narrowed:
         qs = qs.filter(id__in=rooms.values("property_id"))
-    qs = qs.annotate(min_rent=Min("rooms__rent"), room_count=Count("rooms")).select_related("owner")
-    qs = qs.order_by({"low": "min_rent", "high": "-min_rent"}.get(sort, "id"), "id")
+    qs = listing_cards(qs, rooms)
+    rent = F("min_rent")
+    ordering = {"low": rent.asc(nulls_last=True), "high": rent.desc(nulls_last=True)}
+    qs = qs.order_by(ordering.get(sort, "id"), "id")
     page = Paginator(qs, 12).get_page(g.get("page"))
     params = g.copy()
     params.pop("page", None)
     signed_in = request.user.is_authenticated
     return render(request, "properties/tenant_property_list.html", {
         "browse_base": "dashboard/base_dashboard.html" if signed_in else "properties/guest_base.html",
+        "search_suffix": _search_suffix(request),
         "page": page, "properties": page.object_list, "q": q, "max_rent": max_rent, "sort": sort,
         "room_type": room_type, "gender": gender, "food": food, "qs": params.urlencode(),
         "types": Room.ROOM_TYPES, "genders": Room.GENDERS,
@@ -222,8 +237,8 @@ def tenant_property_list(request):
 
 @login_required
 def saved_list(request):
-    qs = (Property.objects.filter(saves__user=request.user, is_active=True, is_paid_listing=True)
-          .annotate(min_rent=Min("rooms__rent")).order_by("name"))
+    saved = Property.objects.filter(saves__user=request.user, is_active=True, is_paid_listing=True)
+    qs = listing_cards(saved).order_by("name")
     return render(request, "properties/saved_list.html", {"properties": qs})
 
 
@@ -271,14 +286,17 @@ def tenant_property_detail(request, pk):
         is_paid_listing=True
     )
 
+    search_suffix = _search_suffix(request)
     rooms = property_obj.rooms.annotate(
         confirmed=Count("bookings", filter=Q(bookings__status="confirmed"))
     ).order_by("id")
     for room in rooms:
-        room.available_seats = max(0, room.capacity - room.confirmed)
+        room.available_seats = max(0, room.capacity - room.confirmed) if room.is_available else 0
+        room.detail_url = reverse("room_detail", args=[room.pk]) + search_suffix
         room.public_amenities = [a for a in room.amenity_list if a in Room.AMENITIES]
 
     return render(request, "properties/tenant_property_detail.html", {
+        "search_suffix": search_suffix,
         "browse_base": ("dashboard/base_dashboard.html" if request.user.is_authenticated
                         else "properties/guest_base.html"),
         "property": property_obj,
@@ -298,11 +316,12 @@ def room_detail(request, pk):
         status="confirmed"
     ).count()
 
-    available_seats = room.capacity - confirmed_count
+    available_seats = max(0, room.capacity - confirmed_count) if room.is_available else 0
 
     return render(request, "properties/room_detail.html", {
         "room": room,
         "available_seats": available_seats,
+        "search_suffix": _search_suffix(request),
         "taken": confirmed_count,
         "today": date.today().isoformat(),
         "mine": Booking.objects.filter(room=room, tenant=request.user, status__in=["pending", "confirmed"]).first(),

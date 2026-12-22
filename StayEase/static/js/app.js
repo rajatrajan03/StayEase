@@ -280,3 +280,47 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
     });
   });
 })();
+
+// Give feedback only after validation and any confirmation dialog have succeeded.
+(function () {
+  const pending = new Map();
+  function reset(form) {
+    const state = pending.get(form);
+    if (!state) return;
+    clearTimeout(state.timeout);
+    form.removeAttribute('aria-busy');
+    if (state.button) {
+      state.button.classList.remove('submitting');
+      state.button.removeAttribute('aria-disabled');
+    }
+    if (state.results) state.results.classList.remove('loading-results');
+    pending.delete(form);
+  }
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.target === '_blank' || form.method === 'dialog') return;
+    if (pending.has(form)) {
+      event.preventDefault();
+      return;
+    }
+    // Keep the submitter's name/value in the request (e.g. SMS send vs verify).
+    const button = event.submitter || form.querySelector('button:not([type]),button[type="submit"]');
+    const results = form.matches('.filt') ? form.nextElementSibling : null;
+    form.setAttribute('aria-busy', 'true');
+    if (button) {
+      button.classList.add('submitting');
+      button.setAttribute('aria-disabled', 'true');
+    }
+    if (results) results.classList.add('loading-results');
+    pending.set(form, {button, results, timeout: setTimeout(() => reset(form), 30000)});
+  });
+  window.addEventListener('pageshow', () => pending.forEach((_, form) => reset(form)));
+  document.querySelectorAll('.pc .img img, .art > img').forEach(image => {
+    if (image.complete) return;
+    const frame = image.parentElement;
+    const finish = () => frame.classList.remove('loading-photo');
+    frame.classList.add('loading-photo');
+    image.addEventListener('load', finish, {once: true});
+    image.addEventListener('error', finish, {once: true});
+  });
+})();

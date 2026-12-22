@@ -79,3 +79,21 @@ class PhoneVerificationTests(TestCase):
         self.assertNotContains(self.client.get("/settings/"), "Send SMS code")
         self.client.post(self.url, {"action": "send"})
         provider.assert_not_called()
+
+
+class PasswordReturnTests(TestCase):
+    @patch("accounts.views.emails.password_changed")
+    @patch("accounts.views.emails.password_reset")
+    def test_same_browser_return_after_reset(self, send, changed):
+        from urllib.parse import parse_qs, urlsplit
+
+        user = User.objects.create_user("guest", email="guest@example.org")
+        destination = "/properties/browse/?q=Delhi&max=6000"
+        self.client.post("/forgot-password/?next=/properties/browse/%3Fq%3DDelhi%26max%3D6000",
+                         {"email": user.email})
+        self.assertNotIn("Delhi", send.call_args.args[1])
+        token = PasswordResetToken.objects.get(user=user)
+        response = self.client.post(reverse("reset_password", args=[token.token]),
+                                    {"password": "Sample!Full-81", "confirm_password": "Sample!Full-81"})
+        self.assertEqual(parse_qs(urlsplit(response.url).query)["next"], [destination])
+        self.assertNotIn("reset_return", self.client.session)

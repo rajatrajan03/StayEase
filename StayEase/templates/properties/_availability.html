@@ -1,0 +1,4 @@
+{% if not p.room_count %}<span class="badge">No rooms listed</span>
+{% elif not p.free_seats %}<span class="badge full">Fully booked</span>
+{% elif p.free_seats <= 2 %}<span class="badge pending">Only {{ p.free_seats }} seat{{ p.free_seats|pluralize }} left</span>
+{% else %}<span class="badge confirmed">{{ p.free_seats }} seats available</span>{% endif %}

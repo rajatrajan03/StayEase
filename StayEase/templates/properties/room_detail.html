@@ -1,7 +1,7 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% load photos %}
 {% block dashboard_content %}
-<div class="head"><div><span class="eyebrow">{{ room.property.name }}</span><h1>Room {{ room.room_number }}</h1></div><a class="btn ghost" href="javascript:history.back()">Back</a></div>
+<div class="head"><div><span class="eyebrow">{{ room.property.name }}</span><h1>Room {{ room.room_number }}</h1></div><a class="btn ghost" href="{% if room.property.owner_id == user.id %}{% url 'property_detail' room.property_id %}{% else %}{% url 'tenant_property_detail' room.property_id %}{{ search_suffix }}{% endif %}">Back</a></div>
 <div class="detail"><div style="display:grid;gap:20px;align-content:start">{% if room.image %}<img decoding="async" {% photo_sizes room.image "wide" %} class="photo" src="{{ room.image.url }}" alt="Room {{ room.room_number }}">{% else %}<div class="pc"><div class="img">{% icon "bed" %}</div></div>{% endif %}
 <div class="card"><h2>About this room</h2>{% if room.description %}<p style="margin:10px 0 14px">{{ room.description }}</p>{% endif %}
 <div class="chips"><span class="chip">{{ room.get_room_type_display }}</span><span class="chip">{{ room.get_gender_display }}</span>{% if room.food_included %}<span class="chip">{% icon "food" %} Food included</span>{% endif %}</div>
