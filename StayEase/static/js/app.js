@@ -291,6 +291,59 @@ document.querySelectorAll('.wrap > .alert').forEach(function (a, i) {
   });
 })();
 
+// Use the last visible homepage card to link to the full catalog.
+(() => {
+  const grid = document.querySelector('#stays [data-total-stays]');
+  if (!grid) return;
+
+  const cards = Array.from(grid.children);
+  const total = Number(grid.dataset.totalStays);
+  function updateMoreCard() {
+    const visible = cards.filter(card => getComputedStyle(card).display !== 'none');
+    const moreCard = total > visible.length ? visible.at(-1) : null;
+    cards.forEach(card => {
+      const showMore = card === moreCard;
+      card.querySelector('.home-stay-more').hidden = !showMore;
+    });
+  }
+
+  updateMoreCard();
+  if ('ResizeObserver' in window) new ResizeObserver(updateMoreCard).observe(grid);
+  else window.addEventListener('resize', updateMoreCard);
+})();
+
+// Keep each browse page aligned with the number of columns that fit.
+(() => {
+  const grid = document.querySelector('.browse-results');
+  if (!grid || !('ResizeObserver' in window)) return;
+
+  const page = Number(grid.dataset.page);
+  const currentSize = Number(grid.dataset.pageSize);
+  const total = Number(grid.dataset.resultCount);
+  const sizeField = document.querySelector('.filt [name="page_size"]');
+  let timer;
+
+  function syncPageSize() {
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const pageSize = columns === 1 ? 4 : columns * 3;
+    sizeField.value = pageSize;
+    if (pageSize === currentSize || total <= Math.min(pageSize, currentSize)) return;
+
+    const firstResult = (page - 1) * currentSize;
+    const nextPage = Math.floor(firstResult / pageSize) + 1;
+    const url = new URL(location.href);
+    url.searchParams.set('page_size', pageSize);
+    if (nextPage === 1) url.searchParams.delete('page');
+    else url.searchParams.set('page', nextPage);
+    location.replace(url);
+  }
+
+  new ResizeObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(syncPageSize, 180);
+  }).observe(grid);
+})();
+
 // Give feedback only after validation and any confirmation dialog have succeeded.
 (function () {
   const pending = new Map();

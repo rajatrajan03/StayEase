@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
-from django.db.models import Count, F, Min, Q, Sum
+from django.db.models import Count, F, Max, Min, Q, Sum
 from . import emails, legal, verification
 from .phone import clean_mobile
 from django.views.decorators.http import require_POST
@@ -33,7 +33,7 @@ def _public_listings():
     room_photos = []
     try:
         listed = Property.objects.filter(is_active=True, is_paid_listing=True)
-        featured = list(listing_cards(listed.only("name", "landmark", "city", "main_image")).order_by("id")[:6])
+        featured = list(listing_cards(listed.only("name", "landmark", "city", "main_image")).order_by("-id")[:12])
         stats = listed.aggregate(
             properties=Count("pk", distinct=True),
             rooms=Count("rooms"),
@@ -41,8 +41,10 @@ def _public_listings():
         )
         if stats["rooms"]:
             public_rooms = Room.objects.filter(property__in=listed)
-            room_photos = list(public_rooms.exclude(image__isnull=True).exclude(image="")
-                               .order_by("image").values_list("image", flat=True).distinct())
+            room_photos = list(
+                public_rooms.exclude(image__isnull=True).exclude(image="").values("image")
+                .annotate(latest_room=Max("pk")).order_by("-latest_room").values_list("image", flat=True)[:18]
+            )
             rooms = public_rooms.filter(is_available=True).annotate(
                 taken=Count("bookings", filter=Q(bookings__status="confirmed"))
             )

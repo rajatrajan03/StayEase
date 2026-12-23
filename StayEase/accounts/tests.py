@@ -65,6 +65,32 @@ class HomeTests(TestCase):
         with self.assertNumQueries(2):
             self.client.get("/")
 
+    def test_home_previews_recent_stays_and_search_can_find_older_properties(self):
+        owner = User.objects.create(username="listing-host")
+        published = Property.objects.bulk_create([
+            Property(owner=owner, name=f"Public stay {number}", city="Pune" if number == 14 else "Delhi",
+                     is_active=True, is_paid_listing=True)
+            for number in range(15)
+        ])
+        Property.objects.create(owner=owner, name="Unpublished property", is_active=True)
+        Property.objects.create(owner=owner, name="Inactive property", is_paid_listing=True)
+        Room.objects.bulk_create([
+            Room(property=published[0], room_number="A", rent=5000, capacity=1),
+            Room(property=published[1], room_number="A", rent=9000, capacity=1),
+            Room(property=published[14], room_number="A", rent=5000, capacity=1),
+        ])
+
+        page = self.client.get("/")
+        self.assertEqual([stay.pk for stay in page.context["featured"]], [stay.pk for stay in reversed(published[-12:])])
+        self.assertContains(page, 'class="pc rv"', count=12)
+        self.assertNotContains(page, "Unpublished property")
+        self.assertNotContains(page, "Inactive property")
+        self.assertContains(page, f'class="home-stay-more" href="{reverse("tenant_property_list")}" hidden')
+        self.assertContains(page, 'data-total-stays="15"')
+
+        results = self.client.get(reverse("tenant_property_list"), {"q": "Delhi", "max": "6000"})
+        self.assertEqual([stay.pk for stay in results.context["properties"]], [published[0].pk])
+
     def test_hero_uses_current_public_room_photos(self):
         self.assertContains(self.client.get("/"), '/media/rooms/aesthetic-room-decor.jpg')
         owner = User.objects.create(username="photo-host")

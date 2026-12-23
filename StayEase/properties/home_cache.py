@@ -5,7 +5,7 @@ from django.dispatch import receiver
 
 from .models import Property, Room
 
-HOME_KEY = "home:public-listings:v3"
+HOME_KEY = "home:public-listings:v6"
 
 
 @receiver(post_save, sender="bookings.Booking")

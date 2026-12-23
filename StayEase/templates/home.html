@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load photos static %}
+{% load photos static l10n %}
 {% block body_class %}landing{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Geist:wght@400;500;600;700&amp;display=swap">{% endblock %}
 {% block content %}
 <header class="top home-top"><div><a class="logo" href="/">{% logo %}</a>
 <button type="button" class="home-menu" aria-expanded="false" aria-controls="home-links" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
@@ -45,19 +45,22 @@
 {% endif %}
 </div>
 </section>
-<section class="sec" id="stays"><h2>Stays people are looking at</h2><p class="sub">Live listings from owners on StayEase</p>
-{% if featured %}<div class="grid">{% for p in featured %}
-<a class="pc rv" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img decoding="async" {% photo_sizes p.main_image "card" %} src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}{% include "properties/_availability.html" %}</div>
+<section class="sec" id="stays">
+<div class="home-stays-head"><h2>Explore stays</h2><p class="mut">Recently added properties</p></div>
+{% if featured %}<div class="grid" data-total-stays="{{ stats.properties|unlocalize }}">{% for p in featured %}
+<article class="pc rv"><a class="home-stay-preview" href="{% url 'tenant_property_detail' p.id %}"><div class="img">{% icon "home" %}{% if p.main_image %}<img decoding="async" {% photo_sizes p.main_image "card" %} src="{{ p.main_image.url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}{% include "properties/_availability.html" %}</div>
 <div class="body"><div><h3>{{ p.name }}</h3><div class="mut">{% icon "pin" %} {{ p.landmark|default_if_none:"" }}{% if p.landmark and p.city %}, {% endif %}{{ p.city|default_if_none:"" }}</div></div>
 {% if p.min_rent %}<span class="price">₹{{ p.min_rent|floatformat:"0g" }} <small>/ month onwards</small></span>{% endif %}</div></a>
-{% endfor %}</div>{% else %}<div class="card empty">New stays are being added. Check back soon.</div>{% endif %}</section>
+<a class="home-stay-more" href="{% url 'tenant_property_list' %}" hidden><span>View more</span> <em>Stays</em></a></article>
+{% endfor %}</div>
+{% else %}<div class="card empty">New stays are being added. Check back soon.</div>{% endif %}</section>
 <section class="sec" id="how"><h2>How it works</h2><p class="sub">Three steps, no phone calls</p><div class="g3">
 <div class="card rv"><div class="ico">{% icon "search" %}</div><h3>Browse</h3><p class="mut">Search by city or budget and see which rooms still have a seat.</p></div>
 <div class="card rv"><div class="ico">{% icon "send" %}</div><h3>Request</h3><p class="mut">Pick your move-in date and send a request. You can withdraw it any time before approval.</p></div>
 <div class="card rv"><div class="ico">{% icon "key" %}</div><h3>Move in</h3><p class="mut">The owner approves, your seat is locked and you get a notification.</p></div>
 </div></section>
 {% if not user.is_authenticated or is_owner %}
-<div style="padding:0 20px"><div class="cta rv"><h2>Have a room to rent out?</h2><p>List your property, add rooms and approve tenants from one dashboard.</p><a class="btn" href="{% if is_owner %}{% url 'add_property' %}{% else %}{% url 'signup' %}?role=owner{% endif %}">List your property</a></div></div>
+<p class="home-owner-link">Have a room to rent out? <a href="{% if is_owner %}{% url 'add_property' %}{% else %}{% url 'signup' %}?role=owner{% endif %}">List your property</a></p>
 {% endif %}
 <footer class="foot"><span>&copy; {% now "Y" %} StayEase. All rights reserved.</span><span><a href="{% url 'terms' %}">Terms</a> &nbsp; <a href="{% url 'privacy' %}">Privacy</a></span></footer>
 <script>

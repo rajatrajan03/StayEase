@@ -1,6 +1,6 @@
 {% extends "dashboard/base_dashboard.html" %}
 {% block dashboard_content %}
-<div class="head"><div><span class="eyebrow">{{ property.name }}</span><h1>Edit room {{ room.room_number }}</h1></div></div><div class="form" style="max-width:780px"><form method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
+<div class="head"><div><span class="eyebrow">{{ property.name }}</span><h1>Edit room {{ room.room_number }}</h1></div></div><div class="form"><form method="POST" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}
 <div class="fs"><h3><i>1</i>Basics</h3><p class="mut">What tenants see first on the card.</p>
 <div class="two"><label class="field"><span>Room number</span>{{ form.room_number }}<span class="err">{{ form.room_number.errors }}</span></label><label class="field"><span>Room type</span>{{ form.room_type }}<span class="err">{{ form.room_type.errors }}</span></label><label class="field"><span>Rent per month (₹)</span>{{ form.rent }}<span class="err">{{ form.rent.errors }}</span></label><label class="field"><span>Seats in the room</span>{{ form.capacity }}<span class="err">{{ form.capacity.errors }}</span></label></div><label class="field"><span>Who can stay?</span>{{ form.gender }}<span class="err">{{ form.gender.errors }}</span></label></div>
 <div class="fs"><h3><i>2</i>What is included</h3><p class="mut">Tap everything this room has.</p>

@@ -35,7 +35,7 @@ class SearchTests(TestCase):
                                     is_paid_listing=i != 0, is_active=i != 1)
         response = self.client.get(self.url, {"q": "Delhi"})
         self.assertEqual(response.context["page"].paginator.count, 13)
-        self.assertContains(response, "q=Delhi&page=2")
+        self.assertContains(response, "q=Delhi&amp;page=2")
         self.assertContains(self.client.get(self.url, {"q": "Delhi", "page": 2}), "House 13")
 
     def test_private_actions_stay_protected(self):
@@ -140,6 +140,19 @@ class PublicSearchCacheTests(TransactionTestCase):
         with self.assertNumQueries(0):
             self.client.get(url, {"q": "Delhi"})
         self.assertContains(self.client.get(url, {"q": "Delhi", "page": 2}), "Stay 12")
+        mobile = self.client.get(url, {"q": "Delhi", "page_size": 4})
+        self.assertEqual([stay.name for stay in mobile.context["properties"]], [f"Stay {i}" for i in range(4)])
+        self.assertEqual(mobile.context["page"].paginator.count, 13)
+        mobile_next = self.client.get(url, {"q": "Delhi", "page_size": 4, "page": 2})
+        self.assertEqual([stay.name for stay in mobile_next.context["properties"]], [f"Stay {i}" for i in range(4, 8)])
+        detail = self.client.get(reverse("tenant_property_detail", args=[mobile_next.context["properties"][0].pk]),
+                                 {"q": "Delhi", "page_size": 4, "page": 2})
+        self.assertContains(detail, 'q=Delhi&amp;page_size=4&amp;page=2')
+        wide = self.client.get(url, {"q": "Delhi", "page_size": 15})
+        self.assertEqual(len(wide.context["properties"]), 13)
+        self.assertFalse(wide.context["page"].has_next())
+        invalid = self.client.get(url, {"q": "Delhi", "page_size": 50000})
+        self.assertEqual(len(invalid.context["properties"]), 12)
         self.assertNotContains(self.client.get(url, {"q": "Mumbai"}), "Stay 0")
         house.delete()
         self.assertFalse(self.client.get(url, {"q": "Delhi"}).context["page"].has_next())

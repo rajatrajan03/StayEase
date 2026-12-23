@@ -19,6 +19,8 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from accounts.decorators import owner_required
 
+BROWSE_PAGE_SIZES = {str(size): size for size in (4, 6, 9, 12, 15, 18)}
+
 # Property_List
 @owner_required
 def property_list(request):
@@ -194,16 +196,19 @@ def property_payment(request, pk):
     
 def _search_suffix(request):
     # Only carry search fields, never a caller-supplied return URL.
-    keys = ("q", "max", "type", "gender", "food", "sort", "page")
+    keys = ("q", "max", "type", "gender", "food", "sort", "page", "page_size")
     params = request.GET.copy()
     for key in list(params):
         if key not in keys:
             del params[key]
+    if params.get("page_size") not in BROWSE_PAGE_SIZES:
+        params.pop("page_size", None)
     return "?" + params.urlencode() if params else ""
 
 
 def tenant_property_list(request):
     g = request.GET
+    page_size = BROWSE_PAGE_SIZES.get(g.get("page_size"), 12)
     q, max_rent, sort = g.get("q", "").strip(), g.get("max", "").strip(), g.get("sort", "")
     room_type, gender, food = g.get("type", ""), g.get("gender", ""), g.get("food") == "1"
     qs = Property.objects.filter(is_active=True, is_paid_listing=True)
@@ -230,21 +235,23 @@ def tenant_property_list(request):
     key = None
     if first and not request.user.is_authenticated and not connection.in_atomic_block:
         generation = cache.get_or_set("browse:generation", lambda: uuid4().hex, 60)
-        filters = repr((q, max_rent, sort, room_type, gender, food))
+        filters = repr((q, max_rent, sort, room_type, gender, food, page_size))
         key = f"browse:{generation}:" + sha256(filters.encode()).hexdigest()
     if first:
         rows = cache.get(key) if key else None
         if rows is None:
-            rows = list(qs.annotate(result_count=Window(Count("pk")))[:12])
+            rows = list(qs.annotate(result_count=Window(Count("pk")))[:page_size])
             if key:
                 cache.set(key, rows, 15)
-        paginator = Paginator(rows, 12)
+        paginator = Paginator(rows, page_size)
         paginator.count = rows[0].result_count if rows else 0
         page = paginator.page(1)
     else:
-        page = Paginator(qs, 12).get_page(g.get("page"))
+        page = Paginator(qs, page_size).get_page(g.get("page"))
     params = g.copy()
     params.pop("page", None)
+    if params.get("page_size") not in BROWSE_PAGE_SIZES:
+        params.pop("page_size", None)
     signed_in = request.user.is_authenticated
     return render(request, "properties/tenant_property_list.html", {
         "browse_base": "dashboard/base_dashboard.html" if signed_in else "properties/guest_base.html",
