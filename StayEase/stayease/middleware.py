@@ -10,6 +10,11 @@ from django.http import HttpResponse
 
 log = logging.getLogger(__name__)
 
+PUBLIC_FILES = {
+    "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    "/icon-192.png", "/icon-512.png", "/site.webmanifest", "/terms/pdf/", "/privacy/pdf/",
+}
+
 PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>StayEase - back soon</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f3ee;font:16px/1.6 system-ui;color:#2b2a27">
@@ -51,21 +56,28 @@ def ensure_database():
             return
         from django.core.management import call_command
         from django.db.migrations.executor import MigrationExecutor
-        from accounts.demo import seed
+        from django.conf import settings
+        from django.contrib.auth.models import User
+        from accounts.demo import DEMO_EMAILS, seed
+
+        executor = MigrationExecutor(connection)
+        pending = executor.migration_plan(executor.loader.graph.leaf_nodes())
+        demo_users = User.objects.filter(username__in=DEMO_EMAILS)
+        # These accounts are disabled only after the seed transaction has completed.
+        if not pending and not settings.DEMO_LOGINS and demo_users.filter(is_active=False).count() == len(DEMO_EMAILS):
+            promote_first_admin()
+            _ready = True
+            return
 
         pg = connection.vendor == "postgresql"
         if pg:
             with connection.cursor() as c:
                 c.execute("SELECT pg_advisory_lock(73519)")
         try:
-            executor = MigrationExecutor(connection)
-            if executor.migration_plan(executor.loader.graph.leaf_nodes()):
+            if pending:
                 call_command("migrate", interactive=False, verbosity=0)
             seed()
-            from django.conf import settings
-            from django.contrib.auth.models import User
-            from accounts.demo import DEMO_EMAILS
-            User.objects.filter(username__in=DEMO_EMAILS).update(is_active=settings.DEMO_LOGINS)
+            demo_users.exclude(is_active=settings.DEMO_LOGINS).update(is_active=settings.DEMO_LOGINS)
             promote_first_admin()
         finally:
             if pg:
@@ -79,7 +91,8 @@ class BootstrapMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if os.getenv("VERCEL") == "1" and not request.path_info.startswith(("/media/rooms/", "/media/properties/")):
+        if (os.getenv("VERCEL") == "1" and request.path_info not in PUBLIC_FILES
+                and not request.path_info.startswith(("/media/rooms/", "/media/properties/"))):
             try:
                 ensure_database()
             except (OperationalError, InterfaceError):

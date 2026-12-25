@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load photos static l10n %}
 {% block body_class %}landing{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Geist:wght@400;500;600;700&amp;display=swap">{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,600&amp;family=Geist:wght@400;500;600;700&amp;display=swap" media="print" onload="this.media='all'">{% endblock %}
 {% block content %}
 <header class="top home-top"><div><a class="logo" href="/">{% logo %}</a>
 <button type="button" class="home-menu" aria-expanded="false" aria-controls="home-links" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>

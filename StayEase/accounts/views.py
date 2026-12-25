@@ -331,23 +331,63 @@ def privacy(request):
 
 
 def _legal_pdf(doc):
+    from html import escape
     from io import BytesIO
     from reportlab.lib.colors import HexColor
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-    ink, accent, muted = HexColor("#2d2b27"), HexColor("#a5573a"), HexColor("#7a756a")
-    h1 = ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=22, leading=27, textColor=ink, spaceAfter=6)
-    h2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=accent, spaceBefore=16, spaceAfter=6)
-    body = ParagraphStyle("b", fontName="Helvetica", fontSize=10.2, leading=15.5, textColor=ink, spaceAfter=5)
-    small = ParagraphStyle("s", parent=body, textColor=muted, fontSize=9)
-    story = [Paragraph("StayEase " + doc["title"], h1), Paragraph("Last updated " + legal.UPDATED, small), Spacer(1, 10), Paragraph(doc["intro"], body)]
-    for i, (title, lines) in enumerate(doc["sections"], 1):
-        story.append(Paragraph(f"{i}. {title}", h2))
-        story += [Paragraph(line, body) for line in lines]
+    ink, accent, muted = HexColor("#2d2b27"), HexColor("#994a30"), HexColor("#625c53")
+    rule, paper = HexColor("#e7ded2"), HexColor("#f7f3ec")
+    title = ParagraphStyle("Title", fontName="Times-Bold", fontSize=36, leading=41, textColor=ink, spaceAfter=7)
+    body = ParagraphStyle("Body", fontName="Helvetica", fontSize=11, leading=16, textColor=ink, spaceAfter=8,
+                          allowWidows=0, allowOrphans=0)
+    intro = ParagraphStyle("Intro", parent=body, fontSize=12, leading=18, spaceBefore=10, spaceAfter=16)
+    section = ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=ink,
+                             spaceBefore=14, spaceAfter=7, keepWithNext=True)
+    small = ParagraphStyle("Meta", parent=body, textColor=muted, fontSize=9, leading=13)
+    link = ParagraphStyle("ContentsLink", parent=small, textColor=accent, spaceAfter=0, keepWithNext=False)
+
+    logo = settings.BASE_DIR / "static/img/logo/stayease-icon-192.png"
+
+    def frame(canvas, document):
+        width, height = A4
+        left, right = document.leftMargin + 6, width - document.rightMargin - 6
+        canvas.saveState()
+        canvas.drawImage(str(logo), left, height - 57, 23, 23, mask="auto")
+        canvas.setFont("Helvetica-Bold", 10)
+        canvas.setFillColor(ink)
+        canvas.drawString(left + 31, height - 49, "StayEase")
+        canvas.setFont("Helvetica", 9)
+        canvas.setFillColor(muted)
+        canvas.drawRightString(right, height - 49, "Legal documents")
+        canvas.setStrokeColor(rule)
+        canvas.line(left, height - 67, right, height - 67)
+        canvas.line(left, 48, right, 48)
+        canvas.drawString(left, 32, doc["title"])
+        canvas.drawRightString(right, 32, f"Page {document.page}")
+        canvas.restoreState()
+
+    contents = [Paragraph(f'<a href="#section-{i}">{i}. {escape(heading)}</a>', link)
+                for i, (heading, _) in enumerate(doc["sections"], 1)]
+    middle = (len(contents) + 1) // 2
+    entries = [[contents[i], contents[middle + i] if middle + i < len(contents) else ""] for i in range(middle)]
+    contents_table = Table(entries, colWidths=[(A4[0] - 124) / 2] * 2, hAlign="LEFT")
+    contents_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), paper), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 12), ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story = [Paragraph(escape(doc["title"]), title), Paragraph("Last updated " + escape(legal.UPDATED), small),
+             Paragraph(escape(doc["intro"]), intro), Paragraph("Contents", section), contents_table, Spacer(1, 7)]
+    for i, (heading, paragraphs) in enumerate(doc["sections"], 1):
+        story.append(Paragraph(f'<a name="section-{i}"/><font color="#994a30">{i}.</font> {escape(heading)}', section))
+        story.extend(Paragraph(escape(paragraph), body) for paragraph in paragraphs)
     buf = BytesIO()
-    SimpleDocTemplate(buf, pagesize=A4, leftMargin=56, rightMargin=56, topMargin=56, bottomMargin=50, title="StayEase " + doc["title"]).build(story)
+    document = SimpleDocTemplate(buf, pagesize=A4, leftMargin=56, rightMargin=56, topMargin=86,
+                                 bottomMargin=64, title="StayEase " + doc["title"], author="StayEase")
+    document.build(story, onFirstPage=frame, onLaterPages=frame)
     response = HttpResponse(buf.getvalue(), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="StayEase-{doc["title"].replace(" ", "-")}.pdf"'
     return response

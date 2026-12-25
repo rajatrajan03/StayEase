@@ -34,7 +34,18 @@ if settings.DEBUG:
 
 # Vercel runs with DEBUG=False, where static() returns nothing, so serve the sample photos explicitly.
 if os.getenv("VERCEL") == "1":
-    from django.urls import re_path
     from django.views.static import serve
+    from accounts.demo import PHOTOS, R
+    from properties.photos import WIDTHS, variant
 
-    urlpatterns.append(re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}))
+    sample_rooms = {R + filename for filename in PHOTOS}
+    bundled_photos = sample_rooms | {variant(name, width) for name in sample_rooms for width in WIDTHS}
+
+    def serve_media(request, path):
+        response = serve(request, path, document_root=settings.MEDIA_ROOT)
+        if request.method in ("GET", "HEAD") and path in bundled_photos and response.status_code in (200, 304):
+            response["Cache-Control"] = "public, max-age=86400"
+            response["Vercel-CDN-Cache-Control"] = "public, s-maxage=604800"
+        return response
+
+    urlpatterns.append(re_path(r"^media/(?P<path>.*)$", serve_media))

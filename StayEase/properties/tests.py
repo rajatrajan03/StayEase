@@ -35,6 +35,7 @@ class SearchTests(TestCase):
                                     is_paid_listing=i != 0, is_active=i != 1)
         response = self.client.get(self.url, {"q": "Delhi"})
         self.assertEqual(response.context["page"].paginator.count, 13)
+        self.assertNotContains(response, '<span class="eyebrow">13 properties</span>')
         self.assertContains(response, "q=Delhi&amp;page=2")
         self.assertContains(self.client.get(self.url, {"q": "Delhi", "page": 2}), "House 13")
 

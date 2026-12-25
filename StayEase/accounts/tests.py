@@ -117,6 +117,30 @@ class HomeTests(TestCase):
             response.close()
             init.assert_not_called()
 
+    def test_completed_production_bootstrap_skips_demo_seed(self):
+        from accounts.demo import DEMO_EMAILS
+        from stayease.middleware import ensure_database
+
+        User.objects.bulk_create([User(username=email, is_active=False) for email in DEMO_EMAILS])
+        with (
+            self.settings(DEMO_LOGINS=False),
+            patch("stayease.middleware._ready", False),
+            patch("accounts.demo.seed") as seed,
+            patch("stayease.middleware.promote_first_admin") as admin,
+        ):
+            ensure_database()
+            seed.assert_not_called()
+            admin.assert_called_once()
+
+    def test_policy_downloads_skip_database_bootstrap(self):
+        with patch.dict("os.environ", VERCEL="1"), patch("stayease.middleware.ensure_database") as init:
+            for route in ("download_terms_pdf", "download_privacy_pdf"):
+                response = self.client.get(reverse(route))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "application/pdf")
+                self.assertTrue(response.content.startswith(b"%PDF-"))
+            init.assert_not_called()
+
 
 class SearchReturnTests(TestCase):
     results = "/properties/browse/?q=New%20Delhi&max=8000&type=shared&gender=any&food=1&sort=low&page=2"
