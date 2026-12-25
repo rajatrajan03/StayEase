@@ -125,6 +125,27 @@ class ResponsivePhotoTests(TestCase):
         from accounts.templatetags.photos import photo_sizes
         self.assertEqual(photo_sizes("rooms/no-derivatives.jpg"), "")
 
+    def test_new_room_photo_has_inline_hero_preview(self):
+        from base64 import b64decode
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        from .photos import HERO_PREVIEW_WIDTH, hero_preview
+
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            image = BytesIO()
+            Image.new("RGB", (640, 420), "#a86146").save(image, "JPEG")
+            house = Property.objects.create(owner=User.objects.create_user("preview-host"), name="Stay")
+            room = Room.objects.create(property=house, rent=6000, capacity=1, room_number="A",
+                                       image=SimpleUploadedFile("room.jpg", image.getvalue()))
+            preview = hero_preview(room.image.name)
+            self.assertTrue(preview.startswith("data:image/webp;base64,"))
+            with Image.open(BytesIO(b64decode(preview.split(",", 1)[1]))) as thumbnail:
+                self.assertEqual((thumbnail.format, thumbnail.width), ("WEBP", HERO_PREVIEW_WIDTH))
+
 
 class PublicSearchCacheTests(TransactionTestCase):
     def test_query_count_pagination_and_invalidation(self):

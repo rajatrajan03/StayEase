@@ -92,7 +92,9 @@ class HomeTests(TestCase):
         self.assertEqual([stay.pk for stay in results.context["properties"]], [published[0].pk])
 
     def test_hero_uses_current_public_room_photos(self):
-        self.assertContains(self.client.get("/"), '/media/rooms/aesthetic-room-decor.jpg')
+        initial = self.client.get("/")
+        self.assertContains(initial, '/media/rooms/aesthetic-room-decor.jpg')
+        self.assertContains(initial, '--hero-preview:url("data:image/webp;base64,')
         owner = User.objects.create(username="photo-host")
         with self.captureOnCommitCallbacks(execute=True):
             listed = Property.objects.create(owner=owner, name="Public stay", is_active=True, is_paid_listing=True)

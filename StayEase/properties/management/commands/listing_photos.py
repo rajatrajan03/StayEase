@@ -13,6 +13,6 @@ class Command(BaseCommand):
     def handle(self, **options):
         root = Path(settings.MEDIA_ROOT)
         for folder in ("rooms", "properties"):
-            for path in (root / folder).glob("*"):
+            for path in (root / folder).rglob("*"):
                 if path.suffix.lower() in (".jpg", ".jpeg", ".png"):
                     generate_photos(default_storage, path.relative_to(root).as_posix())

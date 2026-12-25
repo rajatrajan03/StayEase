@@ -25,10 +25,18 @@ from .models import PhoneVerification, FailedLogin, UserProfile, PasswordResetTo
 from bookings.models import Booking
 from properties.models import Property, Room
 from properties.home_cache import HOME_KEY
+from properties.photos import hero_preview
 from properties.availability import listing_cards
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
 # HOME
+def _hero_photos(names):
+    return [
+        {"index": index, "name": name, "preview": hero_preview(name)}
+        for index, name in enumerate(names)
+    ]
+
+
 def _public_listings():
     room_photos = []
     try:
@@ -55,7 +63,7 @@ def _public_listings():
             ))
     except DatabaseError:
         return None
-    return featured, stats, room_photos
+    return featured, stats, _hero_photos(room_photos or [R + filename for filename in PHOTOS])
 
 
 def home(request):
@@ -65,8 +73,7 @@ def home(request):
         listings = _public_listings()
         if listings is not None:
             cache.set(HOME_KEY, listings, timeout=30)
-    featured, stats, room_photos = listings or ([], {}, [])
-    photos = room_photos or [R + filename for filename in PHOTOS]
+    featured, stats, photos = listings or ([], {}, _hero_photos([R + filename for filename in PHOTOS]))
     # Each column needs enough tiles to cover the hero for the entire loop.
     photo_columns = []
     for index in range(3):
@@ -78,6 +85,7 @@ def home(request):
     ) == "owner"
     return render(request, "home.html", {
         "featured": featured, "stats": stats, "is_owner": is_owner, "photo_columns": photo_columns,
+        "hero_photos": photos,
     })
 
 

@@ -43,6 +43,8 @@ if os.getenv("VERCEL") == "1":
 
     def serve_media(request, path):
         response = serve(request, path, document_root=settings.MEDIA_ROOT)
+        if path.lower().endswith(".webp") and response.status_code == 200:
+            response["Content-Type"] = "image/webp"
         if request.method in ("GET", "HEAD") and path in bundled_photos and response.status_code in (200, 304):
             response["Cache-Control"] = "public, max-age=86400"
             response["Vercel-CDN-Cache-Control"] = "public, s-maxage=604800"
