@@ -190,6 +190,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .home-owner-link{margin:0 var(--page-gutter) 26px;text-align:center;color:var(--mut)}
 .home-owner-link a,.home-stay-more{color:var(--pri2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .foot{margin-inline:var(--page-gutter);padding:26px 0 50px;display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){
+  .foot{flex-direction:column;align-items:center;gap:8px;padding:20px 0 calc(24px + env(safe-area-inset-bottom));text-align:center}
+}
 .landing .sec{max-width:none;padding-inline:var(--page-gutter)}
 .landing .sec>h2,.landing .sec>p.sub{text-align:left}
 .landing #stays{padding-block:33px 26px;container:home-stays / inline-size}
